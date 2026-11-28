@@ -483,6 +483,7 @@ function setModel(job, transcripts, { format, timestamps, combine, untimed = fal
   job.exportFormat = format;
   job.exportMarks = timestamps && !untimed ? "segment" : "none";
   job.exportOutput = combine ? "combined" : "separate";
+  job.exportSubtitles = subtitlePreferences();
   job.exportKey = undefined;
   job.history = new editing.History();
   job.revision = 0;
@@ -581,17 +582,29 @@ function renderEditor(job) {
   if (editor.open) renderEditorList(job);
 }
 
+const subtitleChoices = { lineChars: [32, 37, 42], maxLines: [1, 2], maxSeconds: [5, 7, 10] };
+
+/** The saved subtitle options, or the defaults (the same as the server's subtitles). */
+function subtitlePreferences() {
+  const saved = preferences.subtitles ?? {};
+  const pick = (name, fallback) => (subtitleChoices[name].includes(saved[name]) ? saved[name] : fallback);
+  return { lineChars: pick("lineChars", 42), maxLines: pick("maxLines", 2), maxSeconds: pick("maxSeconds", 7), shift: 0 };
+}
+
 function exportChoices(job) {
   return [...formats.FORMATS.filter((format) => !job.untimed || !subtitleFormats.has(format)), "pdf"];
 }
 
 function exportOptions(job) {
   const marks = job.untimed ? "none" : job.exportMarks;
-  return { timestamps: marks !== "none", interval: Number(marks) || 0, combine: job.exportOutput === "combined", lang: uiLanguage };
+  return {
+    timestamps: marks !== "none", interval: Number(marks) || 0, combine: job.exportOutput === "combined",
+    lang: uiLanguage, subtitles: job.exportSubtitles,
+  };
 }
 
 function exportFile(job) {
-  const key = [job.exportFormat, job.exportMarks, job.exportOutput, job.revision ?? 0].join("|");
+  const key = [job.exportFormat, job.exportMarks, job.exportOutput, job.revision ?? 0, JSON.stringify(job.exportSubtitles)].join("|");
   if (job.exportKey !== key) {
     job.exportKey = key;
     job.export = job.exportFormat === "pdf" ? undefined : formats.exportResult(job.transcripts, job.exportFormat, exportOptions(job));
@@ -601,6 +614,32 @@ function exportFile(job) {
     job.preview = shown.data.replace(/^﻿/, "");
   }
   return job.export;
+}
+
+function renderSubtitleOptions(job, subtitles) {
+  $("subtitle-options").hidden = !subtitles;
+  const warning = $("subtitle-warning");
+  if (!subtitles) {
+    warning.hidden = true;
+    return;
+  }
+  const options = job.exportSubtitles;
+  $("sub-line-chars").value = String(options.lineChars);
+  $("sub-max-lines").value = String(options.maxLines);
+  $("sub-max-seconds").value = String(options.maxSeconds);
+  const shift = $("sub-shift");
+  if (document.activeElement !== shift && Number(shift.value) !== options.shift) shift.value = String(options.shift);
+  const key = [job.revision, JSON.stringify(options)].join("|");
+  if (job.fastKey !== key) {
+    job.fastKey = key;
+    job.fast = job.transcripts.flatMap((transcript) => formats.fastCues(transcript, options));
+  }
+  warning.hidden = job.fast.length === 0;
+  if (job.fast.length) {
+    const start = Math.min(...job.fast.map((cue) => cue.start));
+    const time = timeLabel(start, start >= 3600);
+    setText(warning, job.fast.length === 1 ? t("subFastOne", { time }) : t("subFast", { count: job.fast.length, time }));
+  }
 }
 
 function renderExport(job) {
@@ -619,6 +658,7 @@ function renderExport(job) {
   const canCombine = job.exportFormat === "pdf" || formats.COMBINABLE.includes(job.exportFormat);
   $("export-marks-option").hidden = job.untimed || subtitles || ["csv", "json"].includes(job.exportFormat);
   $("export-output-option").hidden = !many || !canCombine;
+  renderSubtitleOptions(job, subtitles);
   const hint = job.untimed ? "exportUntimed" : many && !canCombine ? "combineHint" : job.exportFormat === "pdf" ? "pdfHint" : "";
   $("export-hint").hidden = !hint;
   setText($("export-hint"), hint ? t(hint) : "");
@@ -1288,6 +1328,31 @@ for (const [input, field] of [[exportFormatInput, "exportFormat"], [exportMarksI
     renderResult(job);
   });
 }
+function subtitleChanged(name, value) {
+  const job = visibleJob();
+  if (!modelled(job)) return;
+  job.exportSubtitles = { ...job.exportSubtitles, [name]: value };
+  if (name !== "shift") {
+    const { shift, ...kept } = job.exportSubtitles;
+    preferences.subtitles = kept;
+    savePreferences();
+  }
+  job.feedback = undefined;
+  renderResult(job);
+}
+
+for (const [id, name] of [["sub-line-chars", "lineChars"], ["sub-max-lines", "maxLines"], ["sub-max-seconds", "maxSeconds"]]) {
+  $(id).addEventListener("change", () => subtitleChanged(name, Number($(id).value)));
+}
+let shiftTimer;
+$("sub-shift").addEventListener("input", () => {
+  clearTimeout(shiftTimer);
+  shiftTimer = setTimeout(() => {
+    const value = Number($("sub-shift").value);
+    subtitleChanged("shift", Number.isFinite(value) ? Math.max(-3600, Math.min(3600, value)) : 0);
+  }, 300);
+});
+
 function editorJob() {
   const job = visibleJob();
   return modelled(job) ? job : undefined;
