@@ -26,6 +26,7 @@ def check(base_url: str, public_audio: bool = False, audio_file: Path | None = N
         for path in ("/", "/privacidad/", "/terminos/", "/acerca-de/", "/contacto/",
                      "/youtube-a-texto/", "/video-a-texto/", "/en/",
                      "/robots.txt", "/sitemap.xml", "/assets/fonts/InterVariable.ttf",
+                     "/assets/formats.mjs", "/assets/editor.mjs",
                      "/assets/vendor/transformers.min.js",
                      "/assets/vendor/ort-wasm-simd-threaded.asyncify.wasm",
                      "/assets/vendor/ort-wasm-simd-threaded.wasm"):
@@ -85,10 +86,17 @@ def check(base_url: str, public_audio: bool = False, audio_file: Path | None = N
             document = client.get(download_path).raise_for_status().content
             paragraphs = Document(io.BytesIO(document)).paragraphs
             assert any(p.text.strip() for p in paragraphs[2:]), "DOCX has no transcript body"
+            # The editor and browser-side formats read the same transcript as data.
+            transcript_path = result["result"].get("transcript_url", "")
+            if transcript_path != f"/api/jobs/{job_id}/transcript":
+                raise ValueError("Unexpected transcript URL.")
+            data = client.get(transcript_path).raise_for_status().json()
+            segments = data["transcripts"][0]["segments"]
+            assert segments and all(s["text"] and 0 <= s["start"] <= s["end"] for s in segments), "Bad transcript data"
             after = client.get("/api/quota").raise_for_status().json()
             assert after["used_min"] > before["used_min"], "Quota was not charged"
             assert result["items"][0]["duration_s"] > 0
-            print(f"OK real transcription -> DOCX -> download; bytes={len(document)}; "
+            print(f"OK real transcription -> DOCX -> download; segments={len(segments)}; bytes={len(document)}; "
                   f"quota_delta_min={after['used_min'] - before['used_min']:.4f}")
         finally:
             # A completed result remains available for its normal TTL. Cancel unfinished work.

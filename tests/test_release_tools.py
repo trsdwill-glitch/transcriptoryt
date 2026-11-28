@@ -183,10 +183,14 @@ def test_smoke_checks_docx_and_quota_without_printing_transcript(
             assert request.method == "POST"
             return httpx.Response(202, json={"job_id": "fixture"})
         if path == "/api/jobs/fixture":
-            return httpx.Response(200, json={"status": "done", "result": {"download_url": "/api/jobs/fixture/download"},
-                                            "items": [{"duration_s": 60}]})
+            return httpx.Response(200, json={"status": "done", "result": {
+                "download_url": "/api/jobs/fixture/download", "transcript_url": "/api/jobs/fixture/transcript",
+            }, "items": [{"duration_s": 60}]})
         if path == "/api/jobs/fixture/download":
             return httpx.Response(200, content=buffer.getvalue())
+        if path == "/api/jobs/fixture/transcript":
+            return httpx.Response(200, json={"version": 1, "transcripts": [{"segments": [
+                {"start": 0, "end": 2.5, "text": "PRIVATE TRANSCRIPT SENTINEL"}]}]})
         assert request.method == "GET"
         return httpx.Response(200, content=b"fixture public asset")
     original_client = httpx.Client
@@ -204,6 +208,7 @@ def test_smoke_checks_docx_and_quota_without_printing_transcript(
     if has_transcript:
         assert "OK real transcription -> DOCX -> download" in output.out
         assert "quota_delta_min=1.0000" in output.out
+        assert "segments=1;" in output.out
     else:
         assert "OK real transcription" not in output.out
     assert "PRIVATE TRANSCRIPT SENTINEL" not in output.out + output.err
