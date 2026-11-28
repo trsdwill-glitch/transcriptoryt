@@ -158,6 +158,31 @@
           <button class="secondary" type="button" id="copy" data-i18n="copy" hidden>{{copy}}</button>
           <span id="result-feedback" class="hint" role="status"></span>
         </div>
+        <details class="output-settings editor" id="editor" hidden>
+          <summary data-i18n="editorSummary">{{editorSummary}}</summary>
+          <p class="hint" data-i18n="editorHelp">{{editorHelp}}</p>
+          <div class="editor-tools">
+            <div class="option" id="editor-file-option" hidden>
+              <label for="editor-file" data-i18n="editorFile">{{editorFile}}</label>
+              <select id="editor-file"></select>
+            </div>
+            <div class="option">
+              <label for="editor-find" data-i18n="editorFind">{{editorFind}}</label>
+              <input id="editor-find" type="search" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="option">
+              <label for="editor-replace" data-i18n="editorReplace">{{editorReplace}}</label>
+              <input id="editor-replace" type="text" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="editor-buttons">
+              <button class="secondary" type="button" id="editor-replace-all" data-i18n="editorReplaceAll" disabled>{{editorReplaceAll}}</button>
+              <button class="secondary" type="button" id="editor-undo" data-i18n="editorUndo" disabled>{{editorUndo}}</button>
+            </div>
+          </div>
+          <p class="hint" id="editor-status" role="status"></p>
+          <ol class="segment-list" id="segment-list"></ol>
+          <button class="secondary" type="button" id="editor-more" hidden></button>
+        </details>
         <div id="preview" hidden>
           <label class="preview-label" for="preview-text" data-i18n="previewLabel">{{previewLabel}}</label>
           <textarea id="preview-text" rows="8" readonly></textarea>

@@ -31,9 +31,9 @@
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <script src="/assets/theme.js"></script>
   <link rel="stylesheet" href="/assets/style.css?v=5b33b3c56b">
-  <link rel="stylesheet" href="/assets/transcriber.css?v=afd26303d7">
-  <script src="/assets/tool-copy.js?v=6541e1cdcb" defer></script>
-  <script src="/assets/app.js?v=b7d8f0da71" defer></script>
+  <link rel="stylesheet" href="/assets/transcriber.css?v=0c0fbdea6d">
+  <script src="/assets/tool-copy.js?v=b5dd0b81a9" defer></script>
+  <script src="/assets/app.js?v=29de434f2c" defer></script>
 </head>
 <body class="transcriber">
   <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -211,6 +211,31 @@
           <button class="secondary" type="button" id="copy" data-i18n="copy" hidden>Copiar</button>
           <span id="result-feedback" class="hint" role="status"></span>
         </div>
+        <details class="output-settings editor" id="editor" hidden>
+          <summary data-i18n="editorSummary">Corregir el texto</summary>
+          <p class="hint" data-i18n="editorHelp">Los cambios se aplican a todas las descargas. Nada se guarda en el servidor.</p>
+          <div class="editor-tools">
+            <div class="option" id="editor-file-option" hidden>
+              <label for="editor-file" data-i18n="editorFile">Archivo</label>
+              <select id="editor-file"></select>
+            </div>
+            <div class="option">
+              <label for="editor-find" data-i18n="editorFind">Buscar</label>
+              <input id="editor-find" type="search" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="option">
+              <label for="editor-replace" data-i18n="editorReplace">Reemplazar por</label>
+              <input id="editor-replace" type="text" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="editor-buttons">
+              <button class="secondary" type="button" id="editor-replace-all" data-i18n="editorReplaceAll" disabled>Reemplazar todo</button>
+              <button class="secondary" type="button" id="editor-undo" data-i18n="editorUndo" disabled>Deshacer</button>
+            </div>
+          </div>
+          <p class="hint" id="editor-status" role="status"></p>
+          <ol class="segment-list" id="segment-list"></ol>
+          <button class="secondary" type="button" id="editor-more" hidden></button>
+        </details>
         <div id="preview" hidden>
           <label class="preview-label" for="preview-text" data-i18n="previewLabel">Vista previa de la transcripción</label>
           <textarea id="preview-text" rows="8" readonly></textarea>

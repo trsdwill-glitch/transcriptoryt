@@ -23,7 +23,9 @@ const subtitleFormats = new Set(["srt", "vtt"]);
 const assetVersion = new URL(document.currentScript?.src || location.href).searchParams.get("v");
 const versioned = (path) => (assetVersion ? `${path}?v=${encodeURIComponent(assetVersion)}` : path);
 let formats;
+let editing;
 let formatsLoading;
+const editorPage = 100; // sentences rendered at a time in the editor
 const $ = (id) => document.getElementById(id);
 const form = $("job-form");
 const localForm = $("local-form");
@@ -459,7 +461,8 @@ function renderJob() {
 }
 
 function loadFormats() {
-  formatsLoading ??= import(versioned("./formats.mjs")).then((module) => {
+  formatsLoading ??= Promise.all([import(versioned("./formats.mjs")), import(versioned("./editor.mjs"))]).then(([module, editorModule]) => {
+    editing = editorModule;
     formats = module;
     return module;
   }, (error) => {
@@ -481,6 +484,101 @@ function setModel(job, transcripts, { format, timestamps, combine, untimed = fal
   job.exportMarks = timestamps && !untimed ? "segment" : "none";
   job.exportOutput = combine ? "combined" : "separate";
   job.exportKey = undefined;
+  job.history = new editing.History();
+  job.revision = 0;
+  job.savedRevision = 0;
+  job.editorFile = 0;
+  job.editorShown = editorPage;
+  job.editorQuery = "";
+  job.editorStatus = "";
+  job.editorListKey = undefined;
+}
+
+function unsavedEdits(job = currentJob) {
+  return Boolean(job?.transcripts && job.revision !== job.savedRevision);
+}
+
+function edited(job) {
+  job.revision += 1;
+  clearTimeout(job.previewTimer);
+  // Typing is not slowed down by re-rendering long transcripts on every key.
+  job.previewTimer = setTimeout(() => {
+    if (visibleJob() === job) renderResult(job);
+  }, 400);
+}
+
+function timeLabel(seconds, hours) {
+  const total = Math.floor(Math.max(0, seconds || 0));
+  const pad = (value) => String(value).padStart(2, "0");
+  return hours ? `${Math.floor(total / 3600)}:${pad(Math.floor(total % 3600 / 60))}:${pad(total % 60)}`
+    : `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
+}
+
+function fitHeight(textarea) {
+  textarea.style.height = "auto";
+  textarea.style.height = `${textarea.scrollHeight + 2}px`;
+}
+
+/** The sentences shown for the chosen file: all of them, or only those matching the search. */
+function editorRows(job) {
+  const transcript = job.transcripts[job.editorFile];
+  const matches = job.editorQuery.trim() ? editing.findMatches([transcript], job.editorQuery).segments.map(({ s }) => s) : null;
+  return matches ?? transcript.segments.map((_, s) => s);
+}
+
+function renderEditorList(job) {
+  // Rebuilt only on explicit actions, never while typing: a rebuild would move the focus.
+  const key = [job.editorFile, job.editorQuery, job.editorShown, job.editorEpoch ?? 0, uiLanguage].join("|");
+  if (job.editorListKey === key) return;
+  job.editorListKey = key;
+  const rows = editorRows(job);
+  const transcript = job.transcripts[job.editorFile];
+  const hours = Math.max(transcript.duration_s || 0, ...transcript.segments.map((segment) => segment.start || 0)) >= 3600;
+  const list = $("segment-list");
+  list.replaceChildren(...rows.slice(0, job.editorShown).map((s) => {
+    const segment = transcript.segments[s];
+    const item = document.createElement("li");
+    item.className = "segment";
+    const time = document.createElement("span");
+    time.className = "segment-time";
+    time.textContent = job.untimed ? "" : timeLabel(segment.start, hours);
+    const text = document.createElement("textarea");
+    text.className = "segment-text";
+    text.rows = 1;
+    text.dataset.segment = String(s);
+    text.value = segment.text;
+    text.setAttribute("aria-label", t("editorSegment", { time: time.textContent || "—" }));
+    item.append(time, text);
+    return item;
+  }));
+  // Heights are known only once the rows are in the document.
+  requestAnimationFrame(() => list.querySelectorAll("textarea").forEach(fitHeight));
+  const more = Math.min(editorPage, rows.length - job.editorShown);
+  $("editor-more").hidden = more <= 0;
+  if (more > 0) setText($("editor-more"), t("editorMore", { count: more }));
+}
+
+function renderEditor(job) {
+  const editor = $("editor");
+  editor.hidden = false;
+  const many = job.transcripts.length > 1;
+  $("editor-file-option").hidden = !many;
+  const fileSelect = $("editor-file");
+  const names = job.transcripts.map((transcript, index) => transcript.title || t("itemFallback", { number: index + 1 }));
+  if (fileSelect.dataset.names !== names.join("\n")) {
+    fileSelect.replaceChildren(...names.map((name, index) => new Option(name, String(index))));
+    fileSelect.dataset.names = names.join("\n");
+  }
+  fileSelect.value = String(job.editorFile);
+  const findInput = $("editor-find");
+  if (findInput.value !== job.editorQuery) findInput.value = job.editorQuery;
+  const { count } = editing.findMatches(job.transcripts, job.editorQuery);
+  $("editor-replace-all").disabled = count === 0;
+  $("editor-undo").disabled = job.history.size === 0;
+  const status = job.editorStatus || (!job.editorQuery.trim() ? ""
+    : count === 0 ? t("editorNoMatches") : count === 1 ? t("editorMatch") : t("editorMatches", { count }));
+  setText($("editor-status"), status);
+  if (editor.open) renderEditorList(job);
 }
 
 function exportChoices(job) {
@@ -534,7 +632,9 @@ function renderResult(job) {
   $("export-options").hidden = !model;
   if (model) {
     renderExport(job);
+    renderEditor(job);
   } else {
+    $("editor").hidden = true;
     $("export-hint").hidden = true;
     const extension = job.result.filename.split(".").pop().toLowerCase();
     setText(downloadButton, t("download", { format: extension.toUpperCase() }));
@@ -684,6 +784,7 @@ async function submit(event) {
     showNotice({ code: count ? "BATCH_TOO_LARGE" : "NO_INPUT" });
     return;
   }
+  if (unsavedEdits() && !confirm(t("unsavedConfirm"))) return;
   const data = new FormData();
   data.set("urls", JSON.stringify(urls));
   for (const file of files) data.append("files", file, file.name);
@@ -776,6 +877,7 @@ async function downloadResult() {
         saveBlob(new Blob([file.data], { type: file.mime }), file.filename);
         job.feedback = undefined;
       }
+      job.savedRevision = job.revision;
     } catch {
       job.feedback = "localFormatFailed";
     }
@@ -805,6 +907,7 @@ async function copyPreview() {
   try {
     await navigator.clipboard.writeText(job.preview);
     job.feedback = "copied";
+    job.savedRevision = job.revision;
   } catch {
     previewText.focus();
     previewText.select();
@@ -1012,6 +1115,7 @@ async function submitLocal(event) {
     localUrlInput.focus();
     return;
   }
+  if (unsavedEdits() && !confirm(t("unsavedConfirm"))) return;
   const job = {
     mode: "local", source: link || picked.name, file: link ? undefined : picked, format: localFormatInput.value,
     status: link ? "localFetching" : "localReading", items: [], startedAt: performance.now(), completed: 0,
@@ -1184,6 +1288,90 @@ for (const [input, field] of [[exportFormatInput, "exportFormat"], [exportMarksI
     renderResult(job);
   });
 }
+function editorJob() {
+  const job = visibleJob();
+  return modelled(job) ? job : undefined;
+}
+
+function rebuildEditor(job, status = "") {
+  job.editorEpoch = (job.editorEpoch ?? 0) + 1;
+  job.editorStatus = status;
+  renderResult(job);
+}
+
+$("editor").addEventListener("toggle", () => {
+  const job = editorJob();
+  if (job && $("editor").open) renderEditorList(job);
+});
+$("editor-file").addEventListener("change", () => {
+  const job = editorJob();
+  if (!job) return;
+  job.editorFile = Number($("editor-file").value) || 0;
+  job.editorShown = editorPage;
+  rebuildEditor(job);
+});
+let findTimer;
+$("editor-find").addEventListener("input", () => {
+  clearTimeout(findTimer);
+  findTimer = setTimeout(() => {
+    const job = editorJob();
+    if (!job) return;
+    job.editorQuery = $("editor-find").value;
+    job.editorShown = editorPage;
+    rebuildEditor(job);
+  }, 200);
+});
+$("editor-replace-all").addEventListener("click", () => {
+  const job = editorJob();
+  if (!job) return;
+  const { patches, count } = editing.replaceAll(job.transcripts, $("editor-find").value, $("editor-replace").value);
+  if (!job.history.commit(job.transcripts, patches)) return;
+  edited(job);
+  rebuildEditor(job, count === 1 ? t("editorReplacedOne") : t("editorReplaced", { count }));
+});
+$("editor-undo").addEventListener("click", () => {
+  const job = editorJob();
+  if (!job || !job.history.undo(job.transcripts)) return;
+  edited(job);
+  rebuildEditor(job, t("editorUndone"));
+});
+$("editor-more").addEventListener("click", () => {
+  const job = editorJob();
+  if (!job) return;
+  job.editorShown += editorPage;
+  renderEditorList(job);
+});
+const segmentList = $("segment-list");
+segmentList.addEventListener("focusin", ({ target }) => {
+  if (target.matches(".segment-text")) target.dataset.before = target.value;
+});
+segmentList.addEventListener("input", ({ target }) => {
+  const job = editorJob();
+  if (!job || !target.matches(".segment-text")) return;
+  fitHeight(target);
+  // Live text for the preview; the change is recorded for undo when the field loses focus.
+  job.transcripts[job.editorFile].segments[Number(target.dataset.segment)].text = target.value;
+  job.editorStatus = "";
+  edited(job);
+});
+segmentList.addEventListener("change", ({ target }) => {
+  const job = editorJob();
+  if (!job || !target.matches(".segment-text")) return;
+  const s = Number(target.dataset.segment);
+  const segment = job.transcripts[job.editorFile].segments[s];
+  segment.text = target.dataset.before ?? segment.text;
+  job.history.commit(job.transcripts, [editing.editPatch(job.transcripts, job.editorFile, s, target.value)]);
+  target.dataset.before = target.value;
+  $("editor-undo").disabled = job.history.size === 0;
+});
+let fitTimer;
+addEventListener("resize", () => {
+  clearTimeout(fitTimer);
+  fitTimer = setTimeout(() => segmentList.querySelectorAll("textarea").forEach(fitHeight), 150);
+});
+addEventListener("beforeunload", (event) => {
+  if (unsavedEdits()) event.preventDefault();
+});
 downloadButton.addEventListener("click", downloadResult);
 copyButton.addEventListener("click", copyPreview);
 document.addEventListener("visibilitychange", () => schedulePoll(currentJob));

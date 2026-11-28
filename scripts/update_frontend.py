@@ -25,7 +25,7 @@ FILES = (
     "en/about/index.html", "en/contact/index.html", "en/privacy/index.html", "en/terms/index.html",
     "sitemap.xml", "robots.txt", "404.html", "assets/social-card.png",
     "assets/style.css", "assets/transcriber.css", "assets/tool-copy.js", "assets/app.js",
-    "assets/local-whisper-worker.js", "assets/formats.mjs", "assets/brand-mark.svg", "assets/logo-512.png",
+    "assets/local-whisper-worker.js", "assets/formats.mjs", "assets/editor.mjs", "assets/brand-mark.svg", "assets/logo-512.png",
     ".well-known/atproto-did", "favicon.ico", "assets/favicon-96.png", "assets/favicon-192.png",
     "assets/apple-touch-icon.png",
 )

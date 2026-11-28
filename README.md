@@ -60,7 +60,7 @@ Abrir `http://localhost:8000/` o `http://localhost:8000/?mode=local`. La primera
 ```powershell
 .\.venv\Scripts\python.exe -m ruff check .
 .\.venv\Scripts\python.exe -X utf8 -m pytest -q -W error -rs --tb=short
-node --test tests/test_formats.mjs tests/test_local_worker.mjs
+node --test tests/test_formats.mjs tests/test_editor.mjs tests/test_local_worker.mjs
 .\.venv\Scripts\python.exe scripts/smoke_server.py --base-url http://127.0.0.1:8000
 ```
 

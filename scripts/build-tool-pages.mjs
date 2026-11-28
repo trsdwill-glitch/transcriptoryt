@@ -24,7 +24,7 @@ const founder = { name: "Thiago Raul Solaeche Duarte",
 const find = (key, lang) => pages.find(p => p.key === key && p.lang === lang);
 // Cache-busting query from the asset content, so a publish never mixes old and new files.
 // app.js loads these modules with its own ?v=, so its version covers them too.
-const bundles = { "app.js": ["app.js", "formats.mjs", "local-whisper-worker.js"] };
+const bundles = { "app.js": ["app.js", "formats.mjs", "editor.mjs", "local-whisper-worker.js"] };
 const versions = Object.fromEntries(await Promise.all(["style.css", "transcriber.css", "tool-copy.js", "app.js"].map(async name => {
   const hash = createHash("sha256");
   for (const part of bundles[name] ?? [name]) hash.update(await readFile(join(root, "assets", part)));
