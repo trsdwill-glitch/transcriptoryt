@@ -11,7 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DIRECTORIES = {"app", "static", "scripts", "tests", "deploy", "docs"}
 FILES = {"README.md", "INFORME.md", "requirements.txt", "pyproject.toml", ".env.example",
          ".gitignore", ".dockerignore"}
-EXCLUDED = {"__pycache__", ".pytest_cache", ".ruff_cache", "node_modules", ".venv", "data"}
+# "outreach" and "referencias" are private notes in docs/ (contact emails, research), also git-ignored.
+EXCLUDED = {"__pycache__", ".pytest_cache", ".ruff_cache", "node_modules", ".venv", "data", "outreach", "referencias"}
 SUFFIXES = {".py", ".mjs", ".js", ".css", ".html", ".txt", ".md", ".xml", ".sh",
             ".yml", ".yaml", ".toml", ".conf", ".example", ".wasm", ".service", ".timer"}
 BRAND_ASSETS = {"static/assets/fonts/InterVariable.ttf", "static/assets/brand-mark.svg",
@@ -41,7 +42,8 @@ def release_files(root: Path) -> list[Path]:
             continue
         if path.suffix.lower() in {".pyc", ".log", ".sqlite3", ".db", ".pem", ".key"}:
             continue
-        if (path.suffix.lower() not in SUFFIXES
+        fixture = relative.as_posix().startswith("tests/fixtures/") and path.suffix.lower() == ".json"
+        if (path.suffix.lower() not in SUFFIXES and not fixture
                 and path.name not in {"Dockerfile", "Caddyfile"}
                 and relative.as_posix() not in FILES | BRAND_ASSETS):
             continue

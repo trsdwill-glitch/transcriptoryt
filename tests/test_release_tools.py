@@ -86,7 +86,8 @@ def test_release_excludes_local_secrets_and_manifest_matches_every_file(tmp_path
     release_fixture(root)
     secrets = (".env", "deploy/.env.production", "deploy/provider.env", "deploy/cookies.txt",
                "deploy/credentials.json", "docs/private.key", "docs/backup.sqlite3", "docs/debug.log",
-               "data/transcript.txt", "scripts/__pycache__/cached.pyc", "NOT_ALLOWED.txt")
+               "data/transcript.txt", "scripts/__pycache__/cached.pyc", "NOT_ALLOWED.txt",
+               "docs/outreach/contacts.md", "docs/referencias/notes.md")
     for relative in secrets:
         path = root / relative
         path.parent.mkdir(parents=True, exist_ok=True)
