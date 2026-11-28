@@ -34,6 +34,8 @@ class Page(HTMLParser):
         self.h1 = 0
         self.schemas: list[dict] = []
         self.text = ""
+        self.guide = ""  # editorial text only: <article class="... guide">
+        self._guide = 0
         self._capture: str | None = None
         self._schema = ""
         self._skip = 0
@@ -55,6 +57,8 @@ class Page(HTMLParser):
             self._capture = "title"
         elif tag == "h1":
             self.h1 += 1
+        if tag == "article" and (self._guide or "guide" in attributes.get("class", "").split()):
+            self._guide += 1
         if tag == "script" and attributes.get("type") == "application/ld+json":
             self._capture = "schema"
             self._schema = ""
@@ -68,6 +72,8 @@ class Page(HTMLParser):
             self._schema += data
         elif not self._skip:
             self.text += data
+            if self._guide:
+                self.guide += data
 
     def handle_endtag(self, tag: str) -> None:
         if tag == "script" and self._capture == "schema":
@@ -75,6 +81,8 @@ class Page(HTMLParser):
             self._capture = None
         elif tag in {"script", "style", "template"}:
             self._skip -= 1
+        elif tag == "article" and self._guide:
+            self._guide -= 1
         elif tag == "title":
             self._capture = None
 
@@ -197,6 +205,30 @@ async def test_seo_text_is_in_initial_html(client: httpx.AsyncClient) -> None:
     for path, phrases in expected.items():
         for phrase in phrases:
             assert phrase in pages[path].text, (path, phrase)
+
+
+def _shingles(text: str, size: int = 8) -> set[str]:
+    words = text.lower().split()
+    return {" ".join(words[i:i + size]) for i in range(len(words) - size + 1)}
+
+
+@pytest.mark.asyncio
+async def test_tool_pages_do_not_repeat_each_other(client: httpx.AsyncClient) -> None:
+    """Every landing must be mostly its own text, not a template with another heading (see the SEO plan).
+
+    Only the editorial guide is compared: the tool, header and footer are shared by design.
+    """
+    pages = await load_pages(client)
+    tools = [path for path in pages if path in TOOLS]
+    assert len(tools) >= 3
+    for i, first in enumerate(tools):
+        for second in tools[i + 1:]:
+            if pages[first].lang != pages[second].lang:
+                continue
+            a, b = _shingles(pages[first].guide), _shingles(pages[second].guide)
+            assert len(a) > 400 and len(b) > 400, (first, second)
+            overlap = len(a & b) / min(len(a), len(b))
+            assert overlap <= 0.30, (first, second, round(overlap, 2))
 
 
 @pytest.mark.asyncio

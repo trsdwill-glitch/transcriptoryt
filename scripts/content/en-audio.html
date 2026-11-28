@@ -1,20 +1,36 @@
 <section>
-<h2>How it works</h2>
+<h2>How to transcribe audio to text</h2>
       <ol class="steps">
-        <li><strong>Add your audio</strong><p>Paste a YouTube or direct media link, or upload a file.</p></li>
-        <li><strong>Choose your format</strong><p>Pick a file format, language, and whether to include timestamps.</p></li>
-        <li><strong>Download the transcript</strong><p>When it’s ready, download it or copy the text from the preview.</p></li>
+        <li><strong>Add your audio</strong><p>Open an audio or video file, or paste a YouTube link. Server mode also takes several files in one job.</p></li>
+        <li><strong>Transcribe</strong><p>Press Transcribe. The language is detected automatically, or you can pick it under Format and language.</p></li>
+        <li><strong>Edit and download</strong><p>Fix any names in the text, then choose the format: Word, PDF, TXT, Markdown, SRT, VTT, CSV or JSON. You can download several formats without transcribing again.</p></li>
       </ol>
-      <p class="why-note"><strong>Why use transcriptoryt?</strong> <span>No sign-up or subscription. Choose device processing or server transcription of supported files and media links.</span></p>
+      <p class="why-note"><strong>Why use transcriptoryt?</strong> <span>No sign-up, no subscription and no paid plan. Choose on-device processing that keeps your audio on your computer, or server transcription for long files and batches. The code is open source.</span></p>
+    </section>
+    <section>
+<h2>On this device or on the server</h2>
+      <p><strong>On this device</strong> runs the Whisper speech model inside your browser. Your file never leaves your computer, and there is no daily limit. It also accepts a YouTube link: the server only fetches the audio, and the transcription happens in your browser. Phones and low-memory devices can process up to 10 minutes per file.</p>
+      <p><strong>Server</strong> is faster and handles files of up to 500 MB and 120 minutes, several at a time. It sends the audio to a speech recognition provider and counts against a daily allowance so the service can stay free.</p>
+    </section>
+    <section>
+<h2>Edit the transcript before you download it</h2>
+      <p>Open “Edit the text” to see every sentence with its time. Search for a misspelled name and use “Replace all” to fix it everywhere at once; “Undo” reverts the last change. Every download uses the corrected text, and nothing you edit is saved on the server.</p>
+    </section>
+    <section>
+<h2>Subtitles and subtitle files</h2>
+      <p>Choose SRT or VTT to get subtitles with start and end times. You can set 32, 37 or 42 characters per line, one or two lines per subtitle, a maximum duration, and shift every timestamp if your final video starts earlier or later than the recording. A warning points out subtitles that go above 17 characters per second.</p>
+      <p>Already have subtitles? Use “Open an SRT or VTT file” to convert them to text, Word or PDF, re-wrap the lines or fix their timing. The file is read in your browser and never uploaded.</p>
     </section>
     <section>
 <h2>Frequently asked questions</h2>
       <div class="faq-list">
-        <h3>Is it free?</h3><p>Yes. On this device has no server-minute quota. Server mode is free within the current usage limits and shared operating budget.</p>
-        <h3>Do I need an account?</h3><p>No. You can start a transcription and download the result without signing up.</p>
-        <h3>Does it work on videos without captions?</h3><p>Server mode transcribes the audio with Whisper, so existing captions are not required. YouTube may block some downloads; only submit material you have permission to process.</p>
-        <h3>What are the limits?</h3><p>{{limits}} {{quota}} The tool shows your remaining minutes. On this device processes one supported audio file at a time, without using server minutes; device memory and browser support still apply.</p>
-        <h3>Which formats can I download?</h3><p>Both modes export TXT, Markdown, DOCX, SRT and VTT. Server batches can be downloaded as a ZIP or combined into a single TXT, Markdown or DOCX file. Subtitle formats always include timestamps.</p>
-        <h3>Are my files stored?</h3><p>On this device keeps the selected audio and transcript in your browser. Server mode removes temporary audio when a job ends and normally offers the transcript download for one hour; physical cleanup can follow within about five minutes. See the privacy policy for provider handling and other retention.</p>
+        <h3>Is it free?</h3><p>Yes, with no paid plan. On this device has no daily limit because your own computer does the work. Server mode is free within a daily allowance per person and a shared operating budget.</p>
+        <h3>Do I need an account?</h3><p>No. You can transcribe, edit and download the result without signing up or giving an email address.</p>
+        <h3>Does it work on videos without captions?</h3><p>Yes. Both modes transcribe the spoken audio with Whisper, so existing captions are not required. YouTube may block some server downloads; only submit material you have permission to process.</p>
+        <h3>What are the limits?</h3><p>{{limits}} {{quota}} The tool shows your remaining minutes. On this device uses no server minutes; device memory and browser support still apply.</p>
+        <h3>Which formats can I download?</h3><p>TXT, Markdown, Word (DOCX), PDF, SRT, VTT, CSV and JSON, in both modes. Text formats can include a timestamp on every sentence, every 30 seconds or every minute. Server batches can be combined into one document or downloaded as a ZIP.</p>
+        <h3>Can I download on an iPhone?</h3><p>Yes. On iPhone and iPad the download button opens the share sheet, so you can save the file to Files, send it or open it in another app. If a download does not start inside an app such as Google or Instagram, open the page in Safari.</p>
+        <h3>Does it translate?</h3><p>No. The transcript keeps the spoken language. Choosing the language in the options can help recognition when you already know it.</p>
+        <h3>Are my files stored?</h3><p>On this device keeps the selected audio and transcript in your browser. Server mode removes temporary audio when a job ends and normally offers the transcript for one hour; physical cleanup can follow within about five minutes. See the privacy policy for provider handling and other retention.</p>
       </div>
     </section>

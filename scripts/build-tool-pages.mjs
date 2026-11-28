@@ -90,8 +90,11 @@ function schema(page, trail) {
       applicationCategory: "UtilitiesApplication", operatingSystem: "Any",
       offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
       featureList: page.lang === "es" ? ["Reconocimiento de voz en el navegador", "Enlaces y archivos en el servidor",
-        "Descargas TXT, Markdown, DOCX, SRT y VTT", "Marcas de tiempo"] :
-        ["On-device speech recognition", "Server transcription of links and files", "TXT, Markdown, DOCX, SRT and VTT downloads", "Timestamps"] });
+        "Descargas TXT, Markdown, Word, PDF, SRT, VTT, CSV y JSON", "Marcas de tiempo", "Editor de la transcripción",
+        "Opciones y conversión de subtítulos"] :
+        ["On-device speech recognition", "Server transcription of links and files",
+          "TXT, Markdown, Word, PDF, SRT, VTT, CSV and JSON downloads", "Timestamps", "Transcript editor",
+          "Subtitle options and conversion"] });
   }
   if (trail.length) graph.push({ "@type": "BreadcrumbList", itemListElement: trail.map(({ name, path }, index) =>
     ({ "@type": "ListItem", position: index + 1, name, item: site + path })) });

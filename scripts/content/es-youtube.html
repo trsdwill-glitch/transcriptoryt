@@ -1,27 +1,33 @@
 <h2>Cómo convertir un video de YouTube a texto en 3 pasos</h2>
 <ol>
-  <li><strong>Copia el enlace del video.</strong> Abre el video que tienes permiso para transcribir y copia su dirección desde la barra del navegador o el botón «Compartir». Pégala en el campo de enlace de esta página con el modo «Servidor» seleccionado.</li>
-  <li><strong>Elige qué quieres descargar.</strong> Para leer la transcripción de YouTube en un documento editable, selecciona Word. Si necesitas saber cuándo se dijo cada frase, activa las marcas de tiempo. Deja la detección automática del idioma o indica el idioma que se escucha.</li>
-  <li><strong>Inicia la transcripción.</strong> Pulsa «Transcribir». Cuando termine, descarga el resultado y abre el video junto al texto. Comprueba una frase al principio y otra más adelante antes de usar el documento o importar los subtítulos.</li>
+  <li><strong>Copia el enlace del video.</strong> Abre el video que tienes permiso para transcribir y copia su dirección desde la barra del navegador o el botón «Compartir». Pégala en el campo de enlace de esta página.</li>
+  <li><strong>Inicia la transcripción.</strong> Pulsa «Transcribir». Puedes dejar la detección automática del idioma o indicar el idioma que se escucha en «Formato e idioma».</li>
+  <li><strong>Revisa y descarga.</strong> Corrige los nombres que hayan salido mal y elige el formato al final: Word para un documento editable, PDF para compartirlo o SRT para subtítulos. Comprueba una frase al principio y otra más adelante antes de usar el texto.</li>
 </ol>
 <h2>Del enlace al documento sin registro</h2>
 <p>Puedes usar el transcriptor de YouTube sin abrir una cuenta ni vincular tu canal. Un enlace sirve para identificar el video concreto que quieres procesar. Ten a mano el original si planeas editar citas o volver a un ejemplo del que se habla durante la grabación.</p>
-<h2>Usa «Servidor» para enlaces y «En este dispositivo» para audio</h2>
-<p>El servidor solicita el video a YouTube, extrae su audio y envía fragmentos a Groq para reconocer la voz. Si ya tienes un archivo de audio autorizado y prefieres procesarlo en el navegador, elige «En este dispositivo» y selecciona ese archivo. El modo local trabaja con la grabación que eliges en tu equipo.</p>
+<h2>Los dos modos aceptan enlaces de YouTube</h2>
+<p>Con «Servidor», el servidor descarga el audio del video y lo envía en fragmentos a Groq para reconocer la voz. Es la opción más rápida y la única que acepta varios enlaces en un mismo trabajo. Descuenta minutos de tu cupo diario.</p>
+<p>Con «En este dispositivo», el servidor solo baja el audio y la transcripción se hace en tu navegador con Whisper. No gasta minutos, pero depende de la potencia de tu equipo: en teléfonos admite hasta 10 minutos de video.</p>
 <h2>De YouTube a texto sin subtítulos previos</h2>
 <p>La herramienta escucha la pista de audio aunque el video tenga desactivados los subtítulos. También puedes transcribir un video que ya los tenga. El resultado refleja la voz reconocida y puede diferir de los subtítulos que escribió el creador. Un título sobreimpreso, una gráfica o una instrucción que nadie pronuncia requiere revisar la imagen.</p>
-<h2>Descarga texto o subtítulos con sus tiempos</h2>
-<p>Usa TXT o Markdown para trabajar con el guion y DOCX para corregirlo en Word. Los tres admiten marcas de tiempo opcionales. SRT y VTT incluyen intervalos por segmento. Al llevarlos a un editor, reproduce también los cambios de escena y verifica que cada línea aparezca cuando se escucha la frase correspondiente.</p>
+<h2>Transcripción de YouTube a Word, PDF o subtítulos</h2>
+<p>El formato se elige después de transcribir. Word (DOCX) sirve para corregir el guion, PDF para leerlo o compartirlo, y TXT o Markdown para pegarlo en tus notas. En esos formatos decides si incluir marcas de tiempo por frase, cada 30 segundos o cada minuto.</p>
+<p>Si vas a subir subtítulos, descarga SRT o VTT. Puedes ajustar los caracteres por línea y las líneas por subtítulo, o desplazar todos los tiempos si el video tiene una intro que no estaba en el audio. Antes de publicar, reproduce el video y verifica que cada línea aparezca cuando se escucha la frase.</p>
+<h2>Videos largos de YouTube</h2>
+<p>Una conferencia, un pódcast en video o una clase completa entran en un solo trabajo dentro del límite de duración por archivo. Para orientarte en un video largo, descarga el texto con marcas cada minuto y busca en él la palabra que recuerdes; luego salta a ese minuto en YouTube. Si un nombre propio se repite mal en todo el video, corrígelo de una vez con «Reemplazar todo».</p>
 <h2>Clases en video, entrevistas y canales</h2>
-<p>Un estudiante puede localizar la explicación de un ejercicio dentro de una clase grabada. Un periodista puede volver al momento exacto de una entrevista antes de citarla. Si administras un canal, puedes revisar el vocabulario de un tutorial o preparar subtítulos para una grabación propia de una reunión.</p>
+<p>Un estudiante puede localizar la explicación de un ejercicio dentro de una clase grabada. Un periodista puede volver al momento exacto de una entrevista antes de citarla. Si administras un canal, puedes revisar el vocabulario de un tutorial o preparar subtítulos para tus propios videos.</p>
 <h2>Preguntas frecuentes</h2>
 <h3>¿Qué enlaces puedo pegar en el campo de YouTube?</h3>
-<p>Usa la dirección pública de un video concreto o su enlace corto de youtu.be. Comprueba que corresponda a una grabación disponible y que tengas permiso para procesarla. Un enlace público por sí solo no concede esos derechos.</p>
+<p>Usa la dirección pública de un video concreto o su enlace corto de youtu.be. Las listas de reproducción y los canales completos no se aceptan. Comprueba que tengas permiso para procesar la grabación: un enlace público por sí solo no concede esos derechos.</p>
 <h3>¿Por qué YouTube bloqueó mi descarga?</h3>
 <p>YouTube puede rechazar solicitudes procedentes de la dirección IP del servidor. Si tienes una copia autorizada, sube el archivo desde el formulario. También puedes intentarlo más tarde.</p>
 <h3>¿Cabe una conferencia entera en un trabajo?</h3>
 <p>{{limits}} {{quota}} Cada video cuenta como un archivo. Revisa la duración y tu saldo antes de empezar.</p>
 <h3>¿La herramienta traduce el diálogo al español?</h3>
-<p>La transcripción conserva el idioma hablado. Si conoces el idioma, puedes seleccionarlo en las opciones para orientar el reconocimiento. Revisa los nombres propios, especialmente cuando se oyen música, ruido o varias voces a la vez.</p>
+<p>No. La transcripción conserva el idioma hablado. Si conoces el idioma, puedes seleccionarlo en las opciones para orientar el reconocimiento. Revisa los nombres propios, especialmente cuando se oyen música, ruido o varias voces a la vez.</p>
+<h3>¿Puedo corregir la transcripción antes de descargarla?</h3>
+<p>Sí. En «Corregir el texto» editas cada frase, buscas una palabra y la reemplazas en todo el video. Las correcciones se aplican a todos los formatos que descargues después.</p>
 <h3>¿Dónde encuentro el texto después de cerrar el video?</h3>
-<p>Guarda la descarga desde la página de la herramienta al terminar. El enlace de descarga del servidor suele caducar después de una hora. Conserva junto al documento la dirección del video para volver a comprobar tus citas.</p>
+<p>Guarda la descarga desde la página de la herramienta al terminar. El resultado del servidor suele caducar después de una hora. Conserva junto al documento la dirección del video para volver a comprobar tus citas.</p>
