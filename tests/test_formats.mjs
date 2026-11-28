@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
-  cues, exportResult, fastCues, packZip, printDocument, render, renderCombined, safeFilename, whisperTranscript,
+  cues, exportResult, fastCues, packZip, parseSubtitles, printDocument, render, renderCombined, safeFilename,
+  whisperTranscript,
 } from "../static/assets/formats.mjs";
 
 const fixtures = new URL("./fixtures/formats/", import.meta.url);
@@ -160,4 +161,40 @@ test("Whisper output without any timing is one untimed segment", () => {
   assert.deepEqual(transcript.segments, [{ start: 0, end: 3.5, text: "Hola, ¿qué tal? Todo bien." }]);
   assert.equal(text(render(transcript, "txt", { timestamps: false }).data), "Hola, ¿qué tal? Todo bien.\n");
   assert.equal(render(transcript, "txt").filename, "nota.txt");
+});
+
+test("SRT files are read with CRLF, BOM, markup and multi-line cues", () => {
+  const srt = "﻿1\r\n00:00:01,500 --> 00:00:03,000\r\n<i>Hola</i> {\\an8}mundo &amp; más\r\n<font color=\"red\">segunda línea</font>\r\n\r\n"
+    + "2\r\n00:01:02,05 --> 00:01:04,250\r\n\r\n\r\n3\r\n01:00:00,000 --> 01:00:01,000\r\nFin.\r\n";
+  const t = parseSubtitles(srt, "Episodio 3.srt");
+  assert.equal(t.title, "Episodio 3");
+  assert.equal(t.duration_s, 3601);
+  assert.deepEqual(t.segments, [
+    { start: 1.5, end: 3, text: "Hola mundo & más segunda línea" },
+    { start: 3600, end: 3601, text: "Fin." },
+  ]);
+});
+
+test("WebVTT files skip the header, notes and styles and accept short times and settings", () => {
+  const vtt = "WEBVTT - Charla\nKind: captions\n\nNOTE\nEsto es una nota --> no es un subtítulo\n\nSTYLE\n::cue { color: red }\n\n"
+    + "intro\n00:05.000 --> 00:07.250 align:start position:10%\n<v Ana>Buenos días</v>, <c.yellow>&lt;todos&gt;</c>&#33;\n\n"
+    + "00:00:01.000 --> 00:00:02.000\nPrimero &#x2014; antes\n";
+  const t = parseSubtitles(vtt, "charla.vtt");
+  assert.deepEqual(t.segments, [
+    { start: 1, end: 2, text: "Primero — antes" },
+    { start: 5, end: 7.25, text: "Buenos días, <todos>!" },
+  ]);
+});
+
+test("a re-read subtitle file renders back to the same SRT and can be converted", () => {
+  const original = expected["basic.srt"];
+  const t = parseSubtitles(original, "My Talk.srt");
+  assert.equal(text(render(t, "srt").data), original);
+  assert.match(text(render(t, "vtt").data), /^WEBVTT\n\n00:00:00\.000 --> 00:00:03\.200\nHello there\./);
+  assert.equal(text(render(t, "txt", { timestamps: false }).data), "Hello there. General Kenobi.\n\nLater.\n");
+});
+
+test("a file without cues is rejected", () => {
+  assert.throws(() => parseSubtitles("Hola, esto no son subtítulos.\n\nNi esto."), { code: "noCues" });
+  assert.throws(() => parseSubtitles("WEBVTT\n\n"), { code: "noCues" });
 });

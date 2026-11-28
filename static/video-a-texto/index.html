@@ -31,9 +31,9 @@
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <script src="/assets/theme.js"></script>
   <link rel="stylesheet" href="/assets/style.css?v=5b33b3c56b">
-  <link rel="stylesheet" href="/assets/transcriber.css?v=1002f01efb">
-  <script src="/assets/tool-copy.js?v=9e88ee7afb" defer></script>
-  <script src="/assets/app.js?v=041082ee35" defer></script>
+  <link rel="stylesheet" href="/assets/transcriber.css?v=0869741a2d">
+  <script src="/assets/tool-copy.js?v=56c18681b4" defer></script>
+  <script src="/assets/app.js?v=52bab165f9" defer></script>
 </head>
 <body class="transcriber">
   <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -164,6 +164,11 @@
           <button class="primary" id="local-submit" type="submit" data-i18n="transcribe" disabled>Transcribir</button>
         </div>
       </form>
+      <div class="subtitle-open">
+        <button class="text-button" type="button" id="open-subtitles" data-i18n="openSubtitles">Abrir un archivo SRT o VTT</button>
+        <span class="hint" data-i18n="openSubtitlesHelp">Para convertirlo, ajustar sus tiempos o pasarlo a texto. No sale de tu dispositivo.</span>
+        <input type="file" id="subtitle-file" accept=".srt,.vtt,application/x-subrip,text/vtt" hidden>
+      </div>
       <p class="notice" id="notice" role="alert" hidden></p>
 
       <section class="job-panel" id="job-panel" aria-labelledby="status-heading" hidden>
@@ -182,7 +187,7 @@
       </section>
 
       <section class="result-panel" id="result-panel" aria-labelledby="result-heading" hidden>
-        <h3 id="result-heading" data-i18n="resultTitle">Tu transcripción está lista</h3>
+        <h3 id="result-heading" tabindex="-1" data-i18n="resultTitle">Tu transcripción está lista</h3>
         <div class="form-options export-options" id="export-options" hidden>
           <div class="option">
             <label for="export-format" data-i18n="format">Formato</label>

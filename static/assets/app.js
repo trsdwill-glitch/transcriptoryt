@@ -340,6 +340,7 @@ function renderForm() {
     button.disabled = busy;
     button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
   }
+  $("open-subtitles").disabled = busy;
   const localLocked = busy || !localSupported;
   const needsTiming = subtitleFormats.has(localFormatInput.value);
   localFileInput.disabled = localUrlInput.disabled = localLanguageInput.disabled = localFormatInput.disabled = localLocked;
@@ -407,7 +408,8 @@ function showLocalTiming(job) {
 
 function renderJob() {
   const job = visibleJob();
-  $("job-panel").hidden = !job;
+  // Opened subtitle files have no transcription progress to show.
+  $("job-panel").hidden = !job || job.kind === "subtitles";
   $("result-panel").hidden = !job?.result;
   showLocalTiming(job);
   if (!job) return;
@@ -668,6 +670,7 @@ function renderExport(job) {
 }
 
 function renderResult(job) {
+  setText($("result-heading"), t(job.kind === "subtitles" ? "subtitlesLoaded" : "resultTitle"));
   const model = modelled(job);
   $("export-options").hidden = !model;
   if (model) {
@@ -1351,6 +1354,40 @@ $("sub-shift").addEventListener("input", () => {
     const value = Number($("sub-shift").value);
     subtitleChanged("shift", Number.isFinite(value) ? Math.max(-3600, Math.min(3600, value)) : 0);
   }, 300);
+});
+
+/** Open an SRT or VTT file in the result panel: it never leaves the browser. */
+async function openSubtitles(file) {
+  if (!file || isBusy()) return;
+  if (unsavedEdits() && !confirm(t("unsavedConfirm"))) return;
+  if (file.size > 5 * 1024 * 1024) {
+    showNotice("subtitleTooLarge");
+    return;
+  }
+  let transcript;
+  try {
+    const [content] = await Promise.all([file.text(), loadFormats()]);
+    transcript = formats.parseSubtitles(content, file.name);
+  } catch {
+    showNotice("subtitleInvalid");
+    return;
+  }
+  const job = { mode, kind: "subtitles", status: "done", items: [], source: file.name, result: { local: true } };
+  // Converting is the usual reason to open a subtitle file: start from the other subtitle format.
+  setModel(job, [transcript], { format: /\.vtt$/i.test(file.name) ? "srt" : "vtt", timestamps: true, combine: false });
+  currentJob = job;
+  showNotice();
+  renderForm();
+  renderJob();
+  $("result-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+  $("result-heading").focus({ preventScroll: true });
+}
+
+$("open-subtitles").addEventListener("click", () => $("subtitle-file").click());
+$("subtitle-file").addEventListener("change", () => {
+  const file = $("subtitle-file").files[0];
+  $("subtitle-file").value = "";
+  void openSubtitles(file);
 });
 
 function editorJob() {

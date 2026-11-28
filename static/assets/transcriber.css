@@ -194,3 +194,9 @@
   .segment-time { padding: 0.35rem 0 0; }
   .editor-tools input, .subtitle-options input { font-size: 1rem; }
 }
+.subtitle-open { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.75rem; margin: -0.5rem 1.5rem 1.25rem; }
+.subtitle-open .text-button { padding-inline: 0; font-size: 0.875rem; }
+#result-heading:focus { outline: none; }
+@media (max-width: 47.5rem) {
+  .subtitle-open { margin-inline: 1.25rem; }
+}

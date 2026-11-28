@@ -111,6 +111,11 @@
           <button class="primary" id="local-submit" type="submit" data-i18n="transcribe" disabled>{{transcribe}}</button>
         </div>
       </form>
+      <div class="subtitle-open">
+        <button class="text-button" type="button" id="open-subtitles" data-i18n="openSubtitles">{{openSubtitles}}</button>
+        <span class="hint" data-i18n="openSubtitlesHelp">{{openSubtitlesHelp}}</span>
+        <input type="file" id="subtitle-file" accept=".srt,.vtt,application/x-subrip,text/vtt" hidden>
+      </div>
       <p class="notice" id="notice" role="alert" hidden></p>
 
       <section class="job-panel" id="job-panel" aria-labelledby="status-heading" hidden>
@@ -129,7 +134,7 @@
       </section>
 
       <section class="result-panel" id="result-panel" aria-labelledby="result-heading" hidden>
-        <h3 id="result-heading" data-i18n="resultTitle">{{resultTitle}}</h3>
+        <h3 id="result-heading" tabindex="-1" data-i18n="resultTitle">{{resultTitle}}</h3>
         <div class="form-options export-options" id="export-options" hidden>
           <div class="option">
             <label for="export-format" data-i18n="format">{{format}}</label>

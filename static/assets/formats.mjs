@@ -534,6 +534,61 @@ export function whisperTranscript({ source = "", duration, language = "und", tex
   };
 }
 
+// ---------------------------------------------------------------- reading SRT / VTT
+
+export const SUBTITLE_MAX_BYTES = 5 * 1024 * 1024;
+const CUE_TIME = /^\s*((?:\d+:)?\d{1,2}:\d{1,2}[.,]\d{1,3})\s*-->\s*((?:\d+:)?\d{1,2}:\d{1,2}[.,]\d{1,3})/;
+const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", lrm: "", rlm: "" };
+
+function cueSeconds(value) {
+  const [clock, fraction] = value.split(/[.,]/);
+  const parts = clock.split(":").map(Number);
+  while (parts.length < 3) parts.unshift(0);
+  const [hours, minutes, seconds] = parts;
+  return hours * 3600 + minutes * 60 + seconds + Number(`0.${fraction.padEnd(3, "0")}`);
+}
+
+function cueText(lines) {
+  return lines.join(" ")
+    .replace(/\{\\[^}]*\}/g, "") // ASS overrides such as {\an8}
+    .replace(/<[^>]*>/g, "") // <i>, <font …>, <v Speaker>, <00:00:01.000>
+    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, name) => {
+      if (name[0] === "#") {
+        const code = name[1].toLowerCase() === "x" ? parseInt(name.slice(2), 16) : Number(name.slice(1));
+        return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : "";
+      }
+      return ENTITIES[name.toLowerCase()] ?? match;
+    });
+}
+
+/**
+ * An SRT or WebVTT file as the transcript model: one segment per cue, markup removed.
+ * Throws an Error with code "noCues" when the text has no usable cue.
+ */
+export function parseSubtitles(content, name = "subtitles") {
+  const blocks = String(content).replace(/^﻿/, "").replace(/\r\n?/g, "\n").split(/\n[ \t]*\n/);
+  const segments = [];
+  for (const block of blocks) {
+    const lines = block.split("\n").filter((line, index, all) => line.trim() || index < all.length - 1);
+    if (/^(WEBVTT|NOTE|STYLE|REGION)\b/.test(lines[0]?.trim() ?? "")) continue;
+    const at = lines.findIndex((line) => CUE_TIME.test(line));
+    if (at === -1) continue;
+    const [, from, to] = CUE_TIME.exec(lines[at]);
+    const text = clean(cueText(lines.slice(at + 1)));
+    const start = cueSeconds(from);
+    const end = cueSeconds(to);
+    if (text && Number.isFinite(start)) segments.push({ start, end: Math.max(end, start), text });
+  }
+  if (!segments.length) {
+    const error = new Error("No subtitle cues were found.");
+    error.code = "noCues";
+    throw error;
+  }
+  segments.sort((a, b) => a.start - b.start);
+  const title = String(name).replace(/\.[^.]+$/, "") || "subtitles";
+  return { title, source: String(name), language: "und", duration_s: Math.max(...segments.map((s) => s.end)), segments };
+}
+
 // ---------------------------------------------------------------- public API
 
 function renderOne(ts, format, options, docTitle) {
