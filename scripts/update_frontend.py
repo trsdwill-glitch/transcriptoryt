@@ -26,7 +26,8 @@ FILES = (
     "sitemap.xml", "robots.txt", "404.html", "assets/social-card.png",
     "assets/style.css", "assets/transcriber.css", "assets/tool-copy.js", "assets/app.js",
     "assets/local-whisper-worker.js", "assets/brand-mark.svg", "assets/logo-512.png",
-    ".well-known/atproto-did",
+    ".well-known/atproto-did", "favicon.ico", "assets/favicon-96.png", "assets/favicon-192.png",
+    "assets/apple-touch-icon.png",
 )
 PUBLIC = "https://transcriptoryt.com"
 SSH_HOST = "root@185.98.139.30"

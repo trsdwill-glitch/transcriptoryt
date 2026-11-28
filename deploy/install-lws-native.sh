@@ -4,7 +4,7 @@ umask 022
 trap 'echo "Instalacion interrumpida en la linea $LINENO." >&2' ERR
 key_file=$1
 domain=transcriptoryt.com
-release_hash=7b9734b90e5ce152b01691407a446de51c99d3d0883e04e54ba72d74fbde67d4
+release_hash=1fa75181cc1bf0c2398f688f798c880168efadb2a8d09048b8cd6092d45023f4
 base=/opt/transcriptoryt
 release=$base/releases/$release_hash
 private=/etc/transcriptoryt

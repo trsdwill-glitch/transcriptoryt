@@ -32,6 +32,8 @@
           <button type="button" class="text-button" id="add-link" data-i18n="addLink">{{addLink}}</button>
           <button type="button" class="text-button" id="upload-button" data-i18n="uploadButton">{{uploadButton}}</button>
         </div>
+        <!-- With several links the submit button moves here, below all of them. -->
+        <div class="submit-row" id="submit-row" hidden></div>
         <!-- upload -->
         <input type="file" id="file-input" accept="audio/*,video/*,.m4a,.flac,.ogg,.opus,.webm,.mkv,.m4v" multiple hidden>
         <div class="drop-area" id="drop-area">
@@ -61,8 +63,8 @@
             <div class="option">
               <label for="output" data-i18n="output">{{output}}</label>
               <select id="output">
-                <option value="separate" data-i18n="separate">{{separate}}</option>
                 <option value="combined" data-i18n="combined">{{combined}}</option>
+                <option value="separate" data-i18n="separate">{{separate}}</option>
               </select>
             </div>
             <p class="hint" id="combine-hint" data-i18n="combineHint" hidden>{{combineHint}}</p>
@@ -71,8 +73,13 @@
       </form>
       <form id="local-form" class="job-form" hidden>
         <div class="option">
+          <label for="local-url" data-i18n="localUrlLabel">{{localUrlLabel}}</label>
+          <input id="local-url" type="url" maxlength="4096" inputmode="url" autocapitalize="off" spellcheck="false" autocomplete="off" placeholder="{{sourcePlaceholder}}" data-i18n-placeholder="sourcePlaceholder" aria-describedby="local-url-help">
+          <p class="hint" id="local-url-help" data-i18n="localUrlHelp">{{localUrlHelp}}</p>
+        </div>
+        <div class="option">
           <label for="local-file" data-i18n="localFileLabel">{{localFileLabel}}</label>
-          <input id="local-file" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.opus,.flac,.aac,.webm" required aria-describedby="local-help">
+          <input id="local-file" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.opus,.flac,.aac,.webm" aria-describedby="local-help">
         </div>
         <p class="hint" id="local-help" data-i18n="localHelp">{{localHelp}}</p>
         <details class="output-settings">

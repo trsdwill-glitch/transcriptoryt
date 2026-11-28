@@ -7,7 +7,11 @@
   <title>{{title}}</title>
   <meta name="description" content="{{description}}">
   {{seoHead}}
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192.png">
   <link rel="icon" type="image/svg+xml" href="/assets/brand-mark.svg">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <script src="/assets/theme.js"></script>
   <link rel="stylesheet" href="{{styleHref}}">
   <link rel="stylesheet" href="{{transcriberHref}}">
@@ -30,6 +34,7 @@
     {{breadcrumb}}
     {{body}}
   </main>
-  <footer class="site-footer"><nav class="container" aria-label="{{footerLabel}}">{{footer}}</nav></footer>
+  <footer class="site-footer"><nav class="container" aria-label="{{footerLabel}}">{{footer}}</nav>
+    <div class="container footer-badges"><a href="https://fazier.com" target="_blank" rel="noopener"><img src="https://fazier.com/api/v1//public/badges/launch_badges.svg?badge_type=launched&amp;theme=light" width="120" height="51" alt="Fazier badge" loading="lazy"></a></div></footer>
 </body>
 </html>

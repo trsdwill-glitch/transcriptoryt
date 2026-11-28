@@ -943,3 +943,43 @@ def test_workdir_with_percent_sign_works_for_chunks(tone25: Path, tmp_path: Path
     info = AudioInfo(path=str(tone25), duration_s=25.0, title="t", source="s")
     chunks = run(ingest.make_chunks(info, str(tmp_path / "100%done")))
     assert len(chunks) == 3 and all(Path(c.path).is_file() for c in chunks)
+
+
+@needs_ffmpeg
+def test_browser_audio_converts_to_small_mono_mp3(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, tone25: Path) -> None:
+    from app.models import RemoteProbe
+
+    async def probe(url: str) -> RemoteProbe:
+        return RemoteProbe("Clip", None, "ytdlp")
+
+    async def fetch(url: str, workdir: str) -> AudioInfo:
+        copy = Path(workdir) / "original.wav"
+        shutil.copy(tone25, copy)
+        return AudioInfo(str(copy), 25.0, "Clip", url)
+
+    monkeypatch.setattr(ingest, "probe_url", probe)
+    monkeypatch.setattr(ingest, "fetch_audio", fetch)
+    work = tmp_path / "work"
+    work.mkdir()
+    info = run(ingest.browser_audio("https://youtu.be/x", str(work), 600))
+    assert Path(info.path).name == "browser.mp3"
+    assert info.title == "Clip" and info.duration_s == 25.0
+    assert run(ingest.probe_file(info.path)) == pytest.approx(25.0, abs=0.3)
+    # 32 kbps mono: about 100 KB for 25 s, far below the 800 KB WAV.
+    assert Path(info.path).stat().st_size < 150_000
+    assert not (work / "original.wav").exists()
+
+
+def test_browser_audio_rejects_long_videos_before_downloading(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    from app.models import RemoteProbe
+
+    async def probe(url: str) -> RemoteProbe:
+        return RemoteProbe("Long", 900.0, "ytdlp")
+
+    async def fetch(url: str, workdir: str) -> AudioInfo:
+        raise AssertionError("must not download")
+
+    monkeypatch.setattr(ingest, "probe_url", probe)
+    monkeypatch.setattr(ingest, "fetch_audio", fetch)
+    err = error_of(ingest.browser_audio("https://youtu.be/x", str(tmp_path), 600))
+    assert err.code == "TOO_LONG" and err.params == {"max_min": 10}

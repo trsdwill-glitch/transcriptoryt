@@ -376,7 +376,7 @@ a:hover { text-decoration-thickness: 0.1em; }
   gap: 0.55rem;
 }
 
-.input-line input, .option select, .result-panel textarea, .form-options select, .combine-option select {
+.input-line input, .option input[type=url], .option select, .result-panel textarea, .form-options select, .combine-option select {
   width: 100%;
   min-width: 0;
   min-height: 2.65rem;
@@ -388,7 +388,7 @@ a:hover { text-decoration-thickness: 0.1em; }
 }
 
 .input-line input { flex: 1 1 auto; }
-.input-line input::placeholder { color: var(--muted); opacity: 1; }
+.input-line input::placeholder, .option input[type=url]::placeholder { color: var(--muted); opacity: 1; }
 
 .option select, .form-options select, .combine-option select {
   appearance: none;
@@ -773,7 +773,7 @@ svg { flex-shrink: 0; }
 .link-entry, .option { gap: 0.5rem; }
 .link-entry label, .option label, .preview-label { font-weight: 600; }
 .input-line { gap: 0.625rem; }
-.input-line input, .option select, .result-panel textarea, .form-options select, .combine-option select { min-height: 2.875rem; padding: 0.6875rem 0.875rem; }
+.input-line input, .option input[type=url], .option select, .result-panel textarea, .form-options select, .combine-option select { min-height: 2.875rem; padding: 0.6875rem 0.875rem; }
 .option select, .form-options select, .combine-option select { padding-inline-end: 2rem; font-size: 0.875rem; }
 .primary, .secondary, .secondary-button { min-height: 2.875rem; padding: 0.6875rem 1.125rem; font-size: 0.875rem; font-weight: 600; line-height: 1.4; box-shadow: none; }
 .input-actions, .result-actions, .status-actions { gap: 0.375rem 1rem; }
@@ -833,6 +833,9 @@ svg { flex-shrink: 0; }
 .site-footer .container { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.625rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 .site-footer a { min-height: 2.75rem; }
 .site-footer a[aria-current="page"] { color: var(--accent); text-decoration: underline; }
+.site-footer .container.footer-badges { padding-top: 0.75rem; border-top: 0; }
+.footer-badges a { display: inline-flex; align-items: center; }
+.footer-badges img { display: block; }
 
 @media (max-width: 75rem) {
   .workspace-grid { grid-template-columns: minmax(0, 1fr) 17rem; gap: 1.5rem; }

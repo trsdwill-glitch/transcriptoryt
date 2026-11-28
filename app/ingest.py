@@ -36,7 +36,7 @@ from app.config import settings
 from app.models import AppError, AudioInfo, Chunk, RemoteProbe
 from app.security import assert_public_host, is_ytdlp_url, validate_url
 
-__all__ = ["probe_url", "fetch_audio", "save_upload", "probe_file", "make_chunks"]
+__all__ = ["probe_url", "fetch_audio", "browser_audio", "save_upload", "probe_file", "make_chunks"]
 
 log = logging.getLogger("app.ingest")
 # httpx logs every request URL at INFO level; keep user URLs out of the logs.
@@ -670,3 +670,38 @@ async def fetch_audio(url: str, workdir: str) -> AudioInfo:
     if is_ytdlp_url(clean):
         return await _fetch_ytdlp(clean, url.strip(), workdir)
     return await _download_direct(clean, url.strip(), workdir)
+
+
+def _too_long_for(limit_s: float) -> AppError:
+    minutes = max(1, int(limit_s // 60))
+    return AppError("TOO_LONG", f"The audio is longer than {minutes} minutes.", {"max_min": minutes})
+
+
+@_guarded
+async def browser_audio(url: str, workdir: str, max_s: float) -> AudioInfo:
+    """Download one link and re-encode it as 16 kHz mono MP3 for on-device transcription.
+
+    Whisper only needs 16 kHz mono, so the browser receives about 2 MB per 10 minutes
+    instead of the original video track. Nothing is sent to the transcription provider.
+    """
+    limit = min(max_s, _max_file_s())
+    probe = await probe_url(url)
+    if probe.duration_s is not None and probe.duration_s > limit:
+        raise _too_long_for(limit)
+    info = await fetch_audio(url, workdir)
+    try:
+        if info.duration_s > limit:
+            raise _too_long_for(limit)
+        dest = os.path.join(workdir, "browser.mp3")
+        cmd = [
+            "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", *_INPUT_GUARD,
+            "-i", info.path, "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "16000",
+            "-c:a", "libmp3lame", "-b:a", "32k", "-f", "mp3", dest,
+        ]
+        rc, _out, _err = await _run(cmd, timeout=DECODE_TIMEOUT_S * 2, tool="ffmpeg")
+        if rc != 0 or not os.path.isfile(dest) or os.path.getsize(dest) == 0:
+            raise AppError("UNSUPPORTED_FILE", "The audio could not be converted.")
+    finally:
+        _silent_remove(info.path)
+    log.info("browser audio ok duration_s=%.1f", info.duration_s)
+    return AudioInfo(path=dest, duration_s=info.duration_s, title=info.title, source=info.source)

@@ -500,3 +500,74 @@ async def test_malformed_multipart_does_not_log_request_content(api: SimpleNames
     assert response.json()["error"]["code"] == "BAD_FORMAT"
     assert "private audio content" not in caplog.text
     assert not list((Path(api.settings.data_dir) / "tmp").iterdir())
+
+
+@pytest.mark.asyncio
+async def test_browser_audio_returns_mp3_and_cleans_up(api: SimpleNamespace) -> None:
+    from app.models import AudioInfo
+
+    seen: dict[str, Any] = {}
+
+    async def browser_audio(url: str, workdir: str, max_s: float) -> AudioInfo:
+        seen.update(url=url, max_s=max_s)
+        path = Path(workdir) / "browser.mp3"
+        path.write_bytes(b"ID3 small audio")
+        return AudioInfo(str(path), 42.0, "Mi vídeo", url)
+
+    api.ingest.browser_audio = browser_audio
+    response = await api.client.post("/api/browser-audio", json={"url": "https://youtu.be/abc", "max_s": 600})
+    assert response.status_code == 200, response.text
+    assert response.headers["content-type"] == "audio/mpeg"
+    assert response.content == b"ID3 small audio"
+    assert response.headers["x-audio-title"] == "Mi%20v%C3%ADdeo"
+    assert seen == {"url": "https://youtu.be/abc", "max_s": 600.0}
+    # No minutes are charged and no temporary folder is left behind.
+    assert (await api.client.get("/api/quota")).json()["used_min"] == 0
+    assert not list((Path(api.settings.data_dir) / "tmp").iterdir())
+    # The user is free again for the next link.
+    again = await api.client.post("/api/browser-audio", json={"url": "https://youtu.be/def"})
+    assert again.status_code == 200
+    assert seen["max_s"] == api.settings.max_file_min * 60
+
+
+@pytest.mark.asyncio
+async def test_browser_audio_errors_are_reported_and_cleaned(api: SimpleNamespace) -> None:
+    from app.models import AppError, AudioInfo
+
+    async def blocked(url: str, workdir: str, max_s: float) -> AudioInfo:
+        (Path(workdir) / "partial.webm").write_bytes(b"x")
+        raise AppError("YOUTUBE_BLOCKED", "YouTube blocked the request.")
+
+    api.ingest.browser_audio = blocked
+    response = await api.client.post("/api/browser-audio", json={"url": "https://youtu.be/abc"})
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "YOUTUBE_BLOCKED"
+    assert not list((Path(api.settings.data_dir) / "tmp").iterdir())
+    for body, code in ((b"not json", "BAD_FORMAT"), (b"{}", "NO_INPUT"), (b'{"url": "ftp://x"}', "URL_INVALID")):
+        bad = await api.client.post("/api/browser-audio", content=body)
+        assert bad.json()["error"]["code"] == code
+
+
+@pytest.mark.asyncio
+async def test_browser_audio_allows_one_download_per_user(api: SimpleNamespace) -> None:
+    from app.models import AudioInfo
+
+    release = asyncio.Event()
+    entered = asyncio.Event()
+
+    async def slow(url: str, workdir: str, max_s: float) -> AudioInfo:
+        entered.set()
+        await release.wait()
+        path = Path(workdir) / "browser.mp3"
+        path.write_bytes(b"ID3")
+        return AudioInfo(str(path), 1.0, "a", url)
+
+    api.ingest.browser_audio = slow
+    await api.client.get("/api/quota")  # establish the cookie shared by both requests
+    first = asyncio.create_task(api.client.post("/api/browser-audio", json={"url": "https://youtu.be/a"}))
+    await asyncio.wait_for(entered.wait(), 5)
+    second = await api.client.post("/api/browser-audio", json={"url": "https://youtu.be/b"})
+    assert second.status_code == 409
+    assert second.json()["error"]["code"] == "JOB_ACTIVE"
+    release.set()
+    assert (await first).status_code == 200

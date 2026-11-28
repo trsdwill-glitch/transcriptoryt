@@ -7,7 +7,7 @@
 La aplicación integra FastAPI, una interfaz web sin compilación y dos modos:
 
 - **Servidor:** archivos de audio/video y enlaces compatibles, mediante Groq (Whisper large-v3-turbo) o Cloudflare Workers AI. Cuotas con SQLite, presupuesto estimado y cola en memoria.
-- **En este dispositivo:** un archivo de audio compatible con el navegador. Los móviles y equipos con poca memoria usan Whisper Tiny multilingüe cuantizado y WebAssembly de un solo hilo, con un límite local de 10 minutos y 24 MiB. El escritorio normalmente usa Whisper Base con WebGPU y respaldo WASM. No sube el audio ni consume cuota; descarga el modelo desde Hugging Face al necesitarlo. Incluye progreso por tramos y cancelación.
+- **En este dispositivo:** un archivo de audio compatible con el navegador, o un enlace: el servidor descarga solo el audio (`POST /api/browser-audio`, MP3 mono de 16 kHz) y la transcripción sigue en el navegador, sin proveedor ni cuota. Los móviles y equipos con poca memoria usan Whisper Tiny multilingüe cuantizado y WebAssembly de un solo hilo, con un límite local de 10 minutos y 24 MiB. El escritorio normalmente usa Whisper Base con WebGPU y respaldo WASM. No sube el audio ni consume cuota; descarga el modelo desde Hugging Face al necesitarlo. Incluye progreso por tramos y cancelación.
 
 Ambos exportan TXT, Markdown, DOCX, SRT y VTT.
 

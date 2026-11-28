@@ -16,6 +16,9 @@ SUFFIXES = {".py", ".mjs", ".js", ".css", ".html", ".txt", ".md", ".xml", ".sh",
             ".yml", ".yaml", ".toml", ".conf", ".example", ".wasm", ".service", ".timer"}
 BRAND_ASSETS = {"static/assets/fonts/InterVariable.ttf", "static/assets/brand-mark.svg",
                 "static/assets/social-card.png", "static/assets/logo-512.png",
+                # Search results and home-screen icons.
+                "static/favicon.ico", "static/assets/favicon-96.png",
+                "static/assets/favicon-192.png", "static/assets/apple-touch-icon.png",
                 # Bluesky domain handle @transcriptoryt.com.
                 "static/.well-known/atproto-did"}
 RUNTIME = ("transformers.min.js", "Transformers-LICENSE.txt", "ONNXRuntime-LICENSE.txt",

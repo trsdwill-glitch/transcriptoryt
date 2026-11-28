@@ -73,6 +73,8 @@
 .transcriber .input-line:has(.submit-button) input { flex: 1 1 auto; min-width: 0; min-height: 3.35rem; }
 .transcriber .input-line .submit-button { width: auto; flex: 0 0 auto; padding-inline: 1.75rem; }
 .transcriber .input-actions { gap: 0 1rem; }
+.transcriber .submit-row { display: flex; }
+.transcriber .submit-row .submit-button { width: 100%; min-height: 3.35rem; }
 .transcriber .drop-area {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;

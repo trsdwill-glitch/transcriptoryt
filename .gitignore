@@ -17,3 +17,5 @@ deploy/youtube-urls.txt
 youtube-report.json
 # Internal planning notes; not part of the public source.
 docs/referencias/
+# Outreach contacts (personal emails); not part of the public source.
+docs/outreach/

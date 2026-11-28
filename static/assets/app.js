@@ -2,7 +2,7 @@
 "use strict";
 
 const storageKey = "transcriptor.preferences";
-const defaults = { format: "txt", timestamps: true, language: "auto", output: "separate" };
+const defaults = { format: "txt", timestamps: true, language: "auto", output: "combined" };
 const query = new URLSearchParams(location.search);
 const mock = query.get("mock") === "1";
 const apiFetch = mock ? createMockApi() : (path, options) => fetch(path, options);
@@ -10,19 +10,20 @@ const fingerprint = clientFingerprint();
 const jobStages = {
   submitting: "submitting", queued: "stageQueued", checking: "stageChecking",
   downloading: "stageDownloading", transcribing: "stageTranscribing", formatting: "stageFormatting",
-  localReading: "localReading", localLoading: "localLoading", localInitializing: "localInitializing",
+  localReading: "localReading", localFetching: "localFetching", localLoading: "localLoading", localInitializing: "localInitializing",
   done: "stageDone", error: "stageError", cancelled: "stageCancelled",
 };
 const itemStages = {
   pending: "itemPending", downloading: "itemDownloading", transcribing: "itemTranscribing",
   done: "itemDone", error: "itemError",
 };
-const activeStages = new Set(["submitting", "queued", "checking", "downloading", "transcribing", "formatting", "localReading", "localLoading", "localInitializing"]);
+const activeStages = new Set(["submitting", "queued", "checking", "downloading", "transcribing", "formatting", "localFetching", "localReading", "localLoading", "localInitializing"]);
 const subtitleFormats = new Set(["srt", "vtt"]);
 const $ = (id) => document.getElementById(id);
 const form = $("job-form");
 const localForm = $("local-form");
 const localFileInput = $("local-file");
+const localUrlInput = $("local-url");
 const localFormatInput = $("local-format");
 const localLanguageInput = $("local-language");
 const localTimestampsInput = $("local-timestamps");
@@ -53,6 +54,8 @@ const copyButton = $("copy");
 const previewText = $("preview-text");
 const files = [];
 const saved = readPreferences();
+// Older versions stored the former "separate" default even when nobody picked it.
+if (saved.outputChosen !== true) delete saved.output;
 const preferences = { ...defaults, ...saved };
 const pageKind = document.documentElement.dataset.tool;
 const uiLanguage = document.documentElement.lang;
@@ -216,7 +219,7 @@ async function request(path, options = {}) {
   headers.set("X-Client-Fp", await fingerprint);
   const response = await apiFetch(path, {
     credentials: "same-origin", cache: "no-store", ...options, headers,
-    signal: options.method === "POST" ? undefined : AbortSignal.timeout(20000),
+    signal: options.signal ?? (options.method === "POST" ? undefined : AbortSignal.timeout(20000)),
   });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
@@ -249,6 +252,11 @@ function renderLinks() {
     row.querySelector("input").placeholder = t("sourcePlaceholder");
     row.querySelector("button[type=button]")?.setAttribute("aria-label", t("removeLink", { number }));
   }
+  // One link keeps the button beside it; with more, new links stack directly below the first one.
+  const submitRow = $("submit-row");
+  const target = rows.length > 1 ? submitRow : rows[0].querySelector(".input-line");
+  if (submitButton.parentElement !== target) target.append(submitButton);
+  submitRow.hidden = rows.length < 2;
 }
 
 function addLink() {
@@ -323,10 +331,10 @@ function renderForm() {
   }
   const localLocked = busy || !localSupported;
   const needsTiming = subtitleFormats.has(localFormatInput.value);
-  localFileInput.disabled = localLanguageInput.disabled = localFormatInput.disabled = localLocked;
+  localFileInput.disabled = localUrlInput.disabled = localLanguageInput.disabled = localFormatInput.disabled = localLocked;
   localTimestampsInput.disabled = localLocked || needsTiming;
   localTimestampsInput.checked = needsTiming || localTimestamps;
-  localSubmitButton.disabled = busy || !localSupported || !localFileInput.files.length;
+  localSubmitButton.disabled = busy || !localSupported || (!localFileInput.files.length && !localUrlInput.value.trim());
   const locked = busy || !config;
   const count = filledLinks().length + files.length;
   const tooMany = config && count > config.max_items;
@@ -344,7 +352,7 @@ function renderForm() {
   timestampsInput.disabled = locked || subtitles;
   $("combine-option").hidden = count < 2;
   $("combine-hint").hidden = canCombine || count < 2;
-  outputInput.options[1].disabled = !canCombine;
+  outputInput.querySelector("option[value=combined]").disabled = !canCombine;
   outputInput.value = canCombine && preferences.output === "combined" ? "combined" : "separate";
   setText($("upload-help"), t("uploadHelp", {
     maxItems: config?.max_items ?? 5, maxMb: config?.max_upload_mb ?? 500, maxMin: config?.max_file_min ?? 120,
@@ -598,22 +606,34 @@ async function loadPreview(job) {
   if (visibleJob() === job) renderResult(job);
 }
 
+function saveBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  // Mobile download managers read the blob after the click returns; one second was too short.
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
 async function downloadResult() {
   const job = visibleJob();
   if (!job?.result || job.downloading) return;
   job.downloading = true;
   renderResult(job);
   try {
-    const blob = job.mode === "local" ? new Blob([job.result.content], { type: job.result.mime })
-      : await (await request(downloadPath(job))).blob();
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = job.result.filename;
-    document.body.append(anchor);
-    anchor.click();
-    anchor.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (job.mode === "local") {
+      saveBlob(new Blob([job.result.content], { type: job.result.mime }), job.result.filename);
+    } else {
+      // Mobile browsers drop a blob download started after an await, so let the browser fetch the
+      // attachment itself. The status check first keeps an expired result from opening a JSON page.
+      const snapshot = await json(basePath(job));
+      if (!snapshot.result) throw new ApiError({ code: "RESULT_EXPIRED" });
+      if (mock) saveBlob(await (await request(downloadPath(job))).blob(), job.result.filename);
+      else location.assign(downloadPath(job));
+    }
   } catch (error) {
     if (visibleJob() === job) showNotice(error instanceof ApiError ? error.detail : "connectionError");
   } finally {
@@ -743,6 +763,7 @@ async function completeLocalJob(job, data) {
 
 function finishLocalJob(job, status, error) {
   clearInterval(localClock);
+  job.abort?.abort();
   if (compactDevice || status !== "done") stopWorker();
   if (compactDevice) {
     try { sessionStorage.removeItem(interruptedKey); } catch { /* Storage is optional. */ }
@@ -799,13 +820,45 @@ async function checkMobileAudio(file) {
   }
 }
 
+function validLink(value) {
+  try {
+    return /^https?:\/\//i.test(value) && Boolean(new URL(value).hostname);
+  } catch {
+    return false;
+  }
+}
+
+// The server downloads the link and returns 16 kHz mono MP3; Whisper then runs here as for a file.
+async function fetchLinkAudio(job, link) {
+  job.abort = new AbortController();
+  const response = await request("/api/browser-audio", {
+    method: "POST", signal: job.abort.signal, headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(compactDevice ? { url: link, max_s: mobileMaxSeconds } : { url: link }),
+  });
+  const blob = await response.blob();
+  job.abort = undefined;
+  let title = "audio";
+  try {
+    title = decodeURIComponent(response.headers.get("X-Audio-Title") || "") || title;
+  } catch {
+    // Keep the generic name for a malformed header.
+  }
+  return new File([blob], `${title}.mp3`, { type: "audio/mpeg" });
+}
+
 async function submitLocal(event) {
   event.preventDefault();
-  const file = localFileInput.files[0];
-  if (mode !== "local" || !file || isBusy() || !localSupported) return;
+  const link = localUrlInput.value.trim();
+  const picked = localFileInput.files[0];
+  if (mode !== "local" || (!picked && !link) || isBusy() || !localSupported) return;
+  if (link && !validLink(link)) {
+    showNotice({ code: "URL_INVALID" });
+    localUrlInput.focus();
+    return;
+  }
   const job = {
-    mode: "local", source: file.name, file, format: localFormatInput.value, status: "localReading", items: [],
-    startedAt: performance.now(), completed: 0,
+    mode: "local", source: link || picked.name, file: link ? undefined : picked, format: localFormatInput.value,
+    status: link ? "localFetching" : "localReading", items: [], startedAt: performance.now(), completed: 0,
     options: { language: localLanguageInput.value, timestamps: localTimestampsInput.checked },
   };
   currentJob = job;
@@ -813,6 +866,19 @@ async function submitLocal(event) {
   renderForm();
   renderJob();
   localClock = setInterval(() => showLocalTiming(visibleJob()), 1000);
+  if (link) {
+    try {
+      job.file = await fetchLinkAudio(job, link);
+    } catch (error) {
+      if (currentJob !== job || !isBusy()) return;
+      const detail = error instanceof ApiError ? error.detail : "connectionError";
+      finishLocalJob(job, "error", compactDevice && detail.code === "TOO_LONG" ? "localMobileLimit" : detail);
+      return;
+    }
+    if (currentJob !== job || !isBusy()) return;
+    job.source = job.file.name;
+  }
+  const file = job.file;
   if (compactDevice) {
     try { sessionStorage.setItem(interruptedKey, "1"); } catch { /* Storage is optional. */ }
     try {
@@ -904,6 +970,7 @@ localFormatInput.addEventListener("change", renderForm);
 localTimestampsInput.addEventListener("change", () => {
   localTimestamps = localTimestampsInput.checked;
 });
+localUrlInput.addEventListener("input", renderForm);
 localFileInput.addEventListener("change", () => {
   showNotice();
   renderForm();
@@ -936,6 +1003,7 @@ dropArea.addEventListener("drop", (event) => {
 for (const input of [formatInput, languageInput, timestampsInput, outputInput]) {
   input.addEventListener("change", () => {
     preferences[input.id] = input.type === "checkbox" ? input.checked : input.value;
+    if (input === outputInput) preferences.outputChosen = true;
     savePreferences();
     renderForm();
   });

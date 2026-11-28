@@ -365,6 +365,75 @@ async def download_job(job_id: str, request: Request) -> FileResponse:
     return FileResponse(path, media_type=mime, headers={"Content-Disposition": disposition})
 
 
+BROWSER_AUDIO_SLOTS = 2               # concurrent link downloads for on-device mode
+_browser_audio_slots: asyncio.Semaphore | None = None
+_browser_audio_users: set[str] = set()
+
+
+class _TemporaryFileResponse(FileResponse):
+    """Remove the file's folder even when the client disconnects mid-transfer.
+
+    A Starlette background task is skipped if sending fails, which would leak the folder and
+    keep the user marked as busy.
+    """
+
+    def __init__(self, *args: Any, workdir: Path, cookie_hash: str, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.workdir = workdir
+        self.cookie_hash = cookie_hash
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            _browser_audio_users.discard(self.cookie_hash)
+            await _io(shutil.rmtree, self.workdir, ignore_errors=True)
+
+
+@app.post("/api/browser-audio")
+async def browser_audio(request: Request) -> FileResponse:
+    """Fetch a link's audio for on-device transcription: no provider call and no minutes used."""
+    global _browser_audio_slots
+    identity = request.state.identity
+    if identity.cookie_hash in _browser_audio_users:
+        raise AppError("JOB_ACTIVE", "You already have an audio download running.", http_status=409)
+    body = await request.body()
+    if len(body) > 8192:
+        raise AppError("BAD_FORMAT", "The request is too large.")
+    try:
+        fields = json.loads(body)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        raise AppError("BAD_FORMAT", "Expected a JSON body.") from None
+    url, max_s = (fields.get("url"), fields.get("max_s")) if isinstance(fields, dict) else (None, None)
+    if not isinstance(url, str) or not url.strip():
+        raise AppError("NO_INPUT", "Add a link to start.")
+    if not isinstance(max_s, (int, float)) or isinstance(max_s, bool) or not 1 <= max_s <= 24 * 3600:
+        max_s = settings.max_file_min * 60
+    # Validate before spending the hourly job budget on a malformed link.
+    import_module("app.security").validate_url(url)
+    limiter.check_job(get_client_ip(request))
+    _browser_audio_users.add(identity.cookie_hash)
+    workdir = Path(settings.data_dir) / "tmp" / f"browser-{secrets.token_urlsafe(12)}"
+    handed_off = False
+    try:
+        await _io(workdir.mkdir, parents=True, exist_ok=False)
+        if _browser_audio_slots is None:
+            _browser_audio_slots = asyncio.Semaphore(BROWSER_AUDIO_SLOTS)
+        async with _browser_audio_slots:
+            info = await import_module("app.ingest").browser_audio(url, str(workdir), float(max_s))
+        response = _TemporaryFileResponse(
+            info.path, media_type="audio/mpeg",
+            headers={"X-Audio-Title": quote(info.title, safe=""), "X-Audio-Duration": f"{info.duration_s:.1f}"},
+            workdir=workdir, cookie_hash=identity.cookie_hash,
+        )
+        handed_off = True
+        return response
+    finally:
+        if not handed_off:
+            _browser_audio_users.discard(identity.cookie_hash)
+            await _io(shutil.rmtree, workdir, ignore_errors=True)
+
+
 @app.delete("/api/jobs/{job_id}")
 async def cancel_job(job_id: str, request: Request) -> dict[str, bool]:
     await manager.cancel(job_id, request.state.identity)
