@@ -19,6 +19,11 @@ const itemStages = {
 };
 const activeStages = new Set(["submitting", "queued", "checking", "downloading", "transcribing", "formatting", "localFetching", "localReading", "localLoading", "localInitializing"]);
 const subtitleFormats = new Set(["srt", "vtt"]);
+// The page's ?v= for app.js also covers the modules it loads (see scripts/build-tool-pages.mjs).
+const assetVersion = new URL(document.currentScript?.src || location.href).searchParams.get("v");
+const versioned = (path) => (assetVersion ? `${path}?v=${encodeURIComponent(assetVersion)}` : path);
+let formats;
+let formatsLoading;
 const $ = (id) => document.getElementById(id);
 const form = $("job-form");
 const localForm = $("local-form");
@@ -52,6 +57,10 @@ const cancelButton = $("cancel");
 const downloadButton = $("download");
 const copyButton = $("copy");
 const previewText = $("preview-text");
+const exportFormatInput = $("export-format");
+const exportMarksInput = $("export-marks");
+const exportOutputInput = $("export-output");
+const previewLimit = 300000; // characters shown in the preview box
 const files = [];
 const saved = readPreferences();
 // Older versions stored the former "separate" default even when nobody picked it.
@@ -449,15 +458,148 @@ function renderJob() {
   if (job.result) renderResult(job);
 }
 
-function renderResult(job) {
-  const extension = job.result.filename.split(".").pop().toLowerCase();
+function loadFormats() {
+  formatsLoading ??= import(versioned("./formats.mjs")).then((module) => {
+    formats = module;
+    return module;
+  }, (error) => {
+    formatsLoading = undefined;
+    throw error;
+  });
+  return formatsLoading;
+}
+
+function modelled(job) {
+  return Boolean(job?.transcripts && formats);
+}
+
+/** Keep the transcript as data so any format can be downloaded after transcribing. */
+function setModel(job, transcripts, { format, timestamps, combine, untimed = false }) {
+  job.transcripts = transcripts;
+  job.untimed = untimed;
+  job.exportFormat = format;
+  job.exportMarks = timestamps && !untimed ? "segment" : "none";
+  job.exportOutput = combine ? "combined" : "separate";
+  job.exportKey = undefined;
+}
+
+function exportChoices(job) {
+  return [...formats.FORMATS.filter((format) => !job.untimed || !subtitleFormats.has(format)), "pdf"];
+}
+
+function exportOptions(job) {
+  const marks = job.untimed ? "none" : job.exportMarks;
+  return { timestamps: marks !== "none", interval: Number(marks) || 0, combine: job.exportOutput === "combined", lang: uiLanguage };
+}
+
+function exportFile(job) {
+  const key = [job.exportFormat, job.exportMarks, job.exportOutput, job.revision ?? 0].join("|");
+  if (job.exportKey !== key) {
+    job.exportKey = key;
+    job.export = job.exportFormat === "pdf" ? undefined : formats.exportResult(job.transcripts, job.exportFormat, exportOptions(job));
+    // Text formats preview as themselves; DOCX, PDF and ZIP downloads preview as plain text.
+    const shown = job.export && typeof job.export.data === "string" ? job.export
+      : formats.exportResult(job.transcripts, "txt", { ...exportOptions(job), combine: true });
+    job.preview = shown.data.replace(/^﻿/, "");
+  }
+  return job.export;
+}
+
+function renderExport(job) {
+  const choices = exportChoices(job);
+  if (!choices.includes(job.exportFormat)) job.exportFormat = choices[0];
+  const key = `${uiLanguage}|${choices.join()}`;
+  if (exportFormatInput.dataset.choices !== key) {
+    populateSelect(exportFormatInput, choices, job.exportFormat, (value) => (value === "pdf" ? t("pdfFormat") : value.toUpperCase()));
+    exportFormatInput.dataset.choices = key;
+  }
+  exportFormatInput.value = job.exportFormat;
+  exportMarksInput.value = job.exportMarks;
+  exportOutputInput.value = job.exportOutput;
+  const subtitles = subtitleFormats.has(job.exportFormat);
+  const many = job.transcripts.length > 1;
+  const canCombine = job.exportFormat === "pdf" || formats.COMBINABLE.includes(job.exportFormat);
+  $("export-marks-option").hidden = job.untimed || subtitles || ["csv", "json"].includes(job.exportFormat);
+  $("export-output-option").hidden = !many || !canCombine;
+  const hint = job.untimed ? "exportUntimed" : many && !canCombine ? "combineHint" : job.exportFormat === "pdf" ? "pdfHint" : "";
+  $("export-hint").hidden = !hint;
+  setText($("export-hint"), hint ? t(hint) : "");
+  const file = exportFile(job);
+  const extension = job.exportFormat === "pdf" ? "pdf" : file.filename.split(".").pop();
   setText(downloadButton, t("download", { format: extension.toUpperCase() }));
-  downloadButton.disabled = Boolean(job.downloading);
-  const showPreview = ["txt", "md"].includes(extension);
+}
+
+function renderResult(job) {
+  const model = modelled(job);
+  $("export-options").hidden = !model;
+  if (model) {
+    renderExport(job);
+  } else {
+    $("export-hint").hidden = true;
+    const extension = job.result.filename.split(".").pop().toLowerCase();
+    setText(downloadButton, t("download", { format: extension.toUpperCase() }));
+  }
+  downloadButton.disabled = Boolean(job.downloading || job.modelLoading);
+  const showPreview = job.preview !== undefined || (!model && /\.(txt|md)$/i.test(job.result.filename ?? ""));
   $("preview").hidden = !showPreview;
-  copyButton.hidden = !showPreview || job.preview === undefined;
-  if (previewText.value !== (job.preview ?? "")) previewText.value = job.preview ?? "";
+  copyButton.hidden = job.preview === undefined;
+  const preview = (job.preview ?? "").slice(0, previewLimit);
+  if (previewText.value !== preview) previewText.value = preview;
   setText($("result-feedback"), job.feedback ? t(job.feedback) : "");
+}
+
+function transcriptPath(job) {
+  const expected = `${basePath(job)}/transcript`;
+  if (job.result.transcript_url !== expected) throw new ApiError({ code: "NOT_FOUND" });
+  return expected;
+}
+
+// Servers before the transcript endpoint only offer the rendered file: keep that path working.
+async function loadTranscripts(job) {
+  if (job.modelLoading || job.transcripts) return;
+  job.modelLoading = true;
+  job.feedback = "previewLoading";
+  renderResult(job);
+  try {
+    const [data] = await Promise.all([json(transcriptPath(job)), loadFormats()]);
+    if (!Array.isArray(data?.transcripts) || !data.transcripts.length) throw new Error("No transcripts");
+    setModel(job, data.transcripts, job.requested);
+    job.feedback = undefined;
+  } catch {
+    job.feedback = undefined;
+    if (/\.(txt|md)$/i.test(job.result.filename)) {
+      job.modelLoading = false;
+      await loadPreview(job);
+    }
+  } finally {
+    job.modelLoading = false;
+  }
+  if (visibleJob() === job) renderResult(job);
+}
+
+function printTranscript(job) {
+  const html = formats.printDocument(job.transcripts, exportOptions(job));
+  if (compactDevice) {
+    // Mobile browsers print the whole page from an iframe; a tab with the document works everywhere.
+    const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+    const opened = window.open(url, "_blank");
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return opened ? "pdfMobileHint" : "pdfBlocked";
+  }
+  const frame = document.createElement("iframe");
+  frame.setAttribute("aria-hidden", "true");
+  frame.tabIndex = -1;
+  frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
+  frame.addEventListener("load", () => {
+    const view = frame.contentWindow;
+    view.addEventListener("afterprint", () => setTimeout(() => frame.remove(), 0));
+    setTimeout(() => frame.remove(), 600000);
+    view.focus();
+    view.print();
+  }, { once: true });
+  frame.srcdoc = html;
+  document.body.append(frame);
+  return "pdfHint";
 }
 
 function schedulePoll(job) {
@@ -479,7 +621,7 @@ function updateJob(job, snapshot) {
     showNotice(snapshot.status === "error" ? snapshot.error ?? { code: "INTERNAL" } : undefined);
     if (snapshot.status === "done" && !snapshot.result) showNotice({ code: "RESULT_EXPIRED" });
     void refreshQuota();
-    if (job.result && /\.(txt|md)$/i.test(job.result.filename)) void loadPreview(job);
+    if (job.result) void loadTranscripts(job);
   } else if (notice === "connectionError") {
     showNotice();
   }
@@ -549,7 +691,10 @@ async function submit(event) {
   data.set("language", languageInput.value);
   data.set("timestamps", String(timestampsInput.checked));
   data.set("combine", String(count > 1 && outputInput.value === "combined"));
-  const job = { mode: "server", status: "submitting", items: [], cancelRequested: false };
+  const job = {
+    mode: "server", status: "submitting", items: [], cancelRequested: false,
+    requested: { format: formatInput.value, timestamps: timestampsInput.checked, combine: data.get("combine") === "true" },
+  };
   currentJob = job;
   showNotice();
   renderForm();
@@ -620,20 +765,32 @@ function saveBlob(blob, filename) {
 
 async function downloadResult() {
   const job = visibleJob();
-  if (!job?.result || job.downloading) return;
+  if (!job?.result || job.downloading || job.modelLoading) return;
+  if (modelled(job)) {
+    // Built here and saved before any await, so mobile browsers keep the download.
+    try {
+      if (job.exportFormat === "pdf") {
+        job.feedback = printTranscript(job);
+      } else {
+        const file = exportFile(job);
+        saveBlob(new Blob([file.data], { type: file.mime }), file.filename);
+        job.feedback = undefined;
+      }
+    } catch {
+      job.feedback = "localFormatFailed";
+    }
+    renderResult(job);
+    return;
+  }
   job.downloading = true;
   renderResult(job);
   try {
-    if (job.mode === "local") {
-      saveBlob(new Blob([job.result.content], { type: job.result.mime }), job.result.filename);
-    } else {
-      // Mobile browsers drop a blob download started after an await, so let the browser fetch the
-      // attachment itself. The status check first keeps an expired result from opening a JSON page.
-      const snapshot = await json(basePath(job));
-      if (!snapshot.result) throw new ApiError({ code: "RESULT_EXPIRED" });
-      if (mock) saveBlob(await (await request(downloadPath(job))).blob(), job.result.filename);
-      else location.assign(downloadPath(job));
-    }
+    // Mobile browsers drop a blob download started after an await, so let the browser fetch the
+    // attachment itself. The status check first keeps an expired result from opening a JSON page.
+    const snapshot = await json(basePath(job));
+    if (!snapshot.result) throw new ApiError({ code: "RESULT_EXPIRED" });
+    if (mock) saveBlob(await (await request(downloadPath(job))).blob(), job.result.filename);
+    else location.assign(downloadPath(job));
   } catch (error) {
     if (visibleJob() === job) showNotice(error instanceof ApiError ? error.detail : "connectionError");
   } finally {
@@ -662,7 +819,7 @@ async function copyPreview() {
 
 function getWorker() {
   if (worker) return worker;
-  const instance = new Worker("/assets/local-whisper-worker.js?v=20261124", { type: "module" });
+  const instance = new Worker(versioned("/assets/local-whisper-worker.js"), { type: "module" });
   instance.addEventListener("message", ({ data }) => {
     const job = currentJob;
     if (instance !== worker || job?.mode !== "local" || !isBusy()) return;
@@ -730,30 +887,29 @@ function stopWorker() {
 }
 
 function sendLocalAudio(job, audio, device) {
-  getWorker().postMessage({ audio, ...job.options, device, compact: compactDevice }, [audio.buffer]);
+  // Always ask for timing so subtitles and timestamps can be chosen after transcribing.
+  getWorker().postMessage({ audio, ...job.options, timestamps: true, device, compact: compactDevice }, [audio.buffer]);
 }
 
 async function completeLocalJob(job, data) {
   job.status = "formatting";
   renderJob();
   try {
-    const { makeLocalResult } = await import("./local-formats.mjs");
+    await loadFormats();
     if (currentJob !== job || job.status !== "formatting") return;
-    const output = {
-      source: job.source, format: job.format, timestamps: job.options.timestamps,
-      text: data.text, segments: data.segments, duration: job.duration,
-    };
-    let message;
-    try {
-      job.result = makeLocalResult(output, makeDocument);
-    } catch (error) {
-      if (error.code !== "missingTiming" || !data.text) throw error;
-      job.result = makeLocalResult({ ...output, format: "txt", timestamps: false }, makeDocument);
-      message = "localMissingTiming";
-    }
-    job.preview = job.result.preview;
+    const { transcript, untimed } = formats.whisperTranscript({
+      ...data, source: job.source, duration: job.duration,
+      language: data.language || (job.options.language === "auto" ? "und" : job.options.language),
+    });
+    const wantedTiming = job.options.timestamps || subtitleFormats.has(job.format);
+    setModel(job, [transcript], {
+      format: untimed && subtitleFormats.has(job.format) ? "txt" : job.format,
+      timestamps: job.options.timestamps, combine: false, untimed,
+    });
+    exportFile(job);
+    job.result = { local: true };
     job.progress = 1;
-    finishLocalJob(job, "done", message);
+    finishLocalJob(job, "done", untimed && wantedTiming ? "localMissingTiming" : undefined);
   } catch (error) {
     if (currentJob === job && job.status === "formatting") {
       finishLocalJob(job, "error", "localFormatFailed");
@@ -1019,6 +1175,15 @@ cancelButton.addEventListener("click", () => {
   renderJob();
   if (job.id) void sendCancellation(job);
 });
+for (const [input, field] of [[exportFormatInput, "exportFormat"], [exportMarksInput, "exportMarks"], [exportOutputInput, "exportOutput"]]) {
+  input.addEventListener("change", () => {
+    const job = visibleJob();
+    if (!modelled(job)) return;
+    job[field] = input.value;
+    job.feedback = undefined;
+    renderResult(job);
+  });
+}
 downloadButton.addEventListener("click", downloadResult);
 copyButton.addEventListener("click", copyPreview);
 document.addEventListener("visibilitychange", () => schedulePoll(currentJob));
@@ -1036,85 +1201,6 @@ if (compactDevice) {
       showNotice("localInterrupted");
     }
   } catch { /* Storage is optional. */ }
-}
-
-// Write small, uncompressed ZIP files for Word documents and mock downloads.
-function packZip(files) {
-    const encode = new TextEncoder();
-    const local = [];
-    const central = [];
-    let offset = 0;
-    let directorySize = 0;
-
-    for (const { name, data } of files) {
-        const filename = encode.encode(name);
-        let crc = 0xffffffff;
-        for (const byte of data) {
-            crc ^= byte;
-            for (let bit = 0; bit < 8; bit += 1) {
-                crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
-            }
-        }
-        crc ^= 0xffffffff;
-
-        const header = new Uint8Array(30);
-        const view = new DataView(header.buffer);
-        view.setUint32(0, 0x04034b50, true);
-        view.setUint16(4, 20, true);
-        view.setUint16(6, 0x0800, true);
-        view.setUint16(12, 0x21, true);
-        view.setUint32(14, crc, true);
-        view.setUint32(18, data.length, true);
-        view.setUint32(22, data.length, true);
-        view.setUint16(26, filename.length, true);
-        local.push(header, filename, data);
-
-        const entry = new Uint8Array(46);
-        const entryView = new DataView(entry.buffer);
-        entryView.setUint32(0, 0x02014b50, true);
-        entryView.setUint16(4, 20, true);
-        entry.set(header.subarray(4, 30), 6);
-        entryView.setUint32(42, offset, true);
-        central.push(entry, filename);
-        directorySize += entry.length + filename.length;
-        offset += header.length + filename.length + data.length;
-    }
-
-    const trailer = new Uint8Array(22);
-    const end = new DataView(trailer.buffer);
-    end.setUint32(0, 0x06054b50, true);
-    end.setUint16(8, files.length, true);
-    end.setUint16(10, files.length, true);
-    end.setUint32(12, directorySize, true);
-    end.setUint32(16, offset, true);
-    const zip = new Uint8Array(offset + directorySize + trailer.length);
-    let position = 0;
-    for (const bytes of [...local, ...central, trailer]) {
-        zip.set(bytes, position);
-        position += bytes.length;
-    }
-    return zip;
-}
-
-function makeDocument(paragraphs) {
-    const encode = new TextEncoder();
-    const wordNamespace = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
-    const escape = (line) => line.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-    const body = paragraphs.map((line) => `<w:p><w:r><w:t xml:space="preserve">${escape(line)}</w:t></w:r></w:p>`).join("");
-    return packZip([
-        {
-            name: "[Content_Types].xml",
-            data: encode.encode('<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'),
-        },
-        {
-            name: "_rels/.rels",
-            data: encode.encode('<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'),
-        },
-        {
-            name: "word/document.xml",
-            data: encode.encode(`<w:document xmlns:w="${wordNamespace}"><w:body>${body}</w:body></w:document>`),
-        },
-    ]);
 }
 
 function createMockApi() {
@@ -1159,6 +1245,19 @@ function createMockApi() {
         resets_in_s: usedSeconds > 0 ? resets : 0,
     });
 
+    function sample(job, index, source) {
+        const spanish = job.language === "es";
+        const lines = spanish
+            ? ["Esta es una transcripción de ejemplo.", "Puedes elegir el formato después de transcribir.",
+               "Los subtítulos se dividen en frases cortas y equilibradas para que se lean con comodidad."]
+            : ["This is a sample transcript.", "You can choose the format after transcribing.",
+               "Subtitles are split into short, balanced sentences so they are comfortable to read."];
+        return {
+            title: `${spanish ? "Ejemplo" : "Sample"} ${index + 1}`, source, language: job.language === "auto" ? "en" : job.language,
+            duration_s: duration, segments: lines.map((text, i) => ({ start: i * 4, end: i * 4 + 4, text })),
+        };
+    }
+
     function render(job, items) {
         const words = job.language === "es"
             ? "Esta es una transcripción de ejemplo. Puedes copiarla o descargarla."
@@ -1169,7 +1268,7 @@ function createMockApi() {
         const content = `${job.timestamps ? "[00:00] " : ""}${words}`;
         const headings = items.map(({ index }) => `${job.language === "es" ? "Ejemplo" : "Sample"} ${index + 1}`);
         if (job.format === "docx") {
-            return makeDocument(headings.flatMap((heading) => [heading, content]));
+            return formats.makeDocument(headings.flatMap((heading) => [heading, content]));
         }
         const prefix = job.format === "md" ? "## " : "";
         return encode.encode(headings.map((heading) => `${prefix}${heading}\n\n${content}\n`).join("\n"));
@@ -1192,14 +1291,16 @@ function createMockApi() {
                 name: `sample-${item.index + 1}.${job.format}`,
                 data: render(job, [item]),
             }));
-            job.file = packZip(files);
+            job.file = formats.packZip(files);
         } else {
             job.file = render(job, successes);
         }
         usedSeconds += duration * successes.length;
         job.result = {
             filename, mime: mime[extension], size: job.file.length, download_url: `/api/jobs/${job.id}/download`,
+            transcript_url: `/api/jobs/${job.id}/transcript`,
         };
+        job.transcripts = successes.map(({ index, source }) => sample(job, index, source));
     }
 
     function create(form) {
@@ -1269,12 +1370,14 @@ function createMockApi() {
         if (path === "/api/quota" && method === "GET") return json(quota());
         if (path === "/api/jobs" && method === "POST") return create(options.body);
 
-        const route = /^\/api\/jobs\/(mock-job-\d+)(\/download)?$/.exec(path);
+        await loadFormats();
+        const route = /^\/api\/jobs\/(mock-job-\d+)(\/download|\/transcript)?$/.exec(path);
         const job = route && jobs.get(route[1]);
         if (!job) return fail("NOT_FOUND", 404);
         if (route[2] && method === "GET") {
             if (!job.result) return fail("NOT_FOUND", 404);
             if (Date.now() - job.completed >= 3600000) return fail("RESULT_EXPIRED", 404);
+            if (route[2] === "/transcript") return json({ version: 1, transcripts: job.transcripts });
             return new Response(job.file, { headers: {
                 "Content-Type": job.result.mime,
                 "Content-Disposition": `attachment; filename="${job.result.filename}"`,

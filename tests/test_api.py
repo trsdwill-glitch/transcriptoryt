@@ -95,11 +95,18 @@ async def api(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> AsyncIterator[
                 archive.writestr(f"{index}.{fmt}", "Hello world")
         return RenderedFile("transcripts.zip", "application/zip", output.getvalue())
 
+    def transcripts_json(transcripts: list[Transcript]) -> bytes:
+        return json.dumps({"version": 1, "transcripts": [
+            {"title": t.title, "segments": [{"start": s.start, "end": s.end, "text": s.text} for s in t.segments]}
+            for t in transcripts
+        ]}).encode()
+
     for module, attributes in (
         (security, {"validate_url": validate_url}),
         (ingest, {"probe_url": probe_url, "probe_file": probe_file, "fetch_audio": fetch_audio, "save_upload": save_upload, "make_chunks": make_chunks}),
         (transcribe, {"transcribe_chunks": transcribe_chunks, "estimate_cost_usd": estimate_cost_usd}),
-        (formats, {"FORMATS": main.FORMATS, "COMBINABLE": main.COMBINABLE, "render": render, "render_combined": render_combined, "render_zip": render_zip}),
+        (formats, {"FORMATS": main.FORMATS, "COMBINABLE": main.COMBINABLE, "render": render, "render_combined": render_combined, "render_zip": render_zip,
+                   "transcripts_json": transcripts_json}),
     ):
         for name, function in attributes.items():
             setattr(module, name, function)
@@ -165,6 +172,14 @@ async def test_complete_pipeline(api: SimpleNamespace, count: int, fmt: str, com
         assert "Hello world" in download.text
     if mode == "single":
         assert "filename*=UTF-8''r%C3%A9sum%C3%A9.txt" in download.headers["content-disposition"]
+    assert result["result"]["transcript_url"] == f"/api/jobs/{created['job_id']}/transcript"
+    data = await api.client.get(result["result"]["transcript_url"])
+    assert data.status_code == 200
+    assert data.headers["content-type"] == "application/json"
+    assert data.headers["cache-control"] == "no-store"
+    transcripts = data.json()["transcripts"]
+    assert len(transcripts) == count
+    assert all(t["segments"] == [{"start": 0, "end": 60.0, "text": "Hello world"}] for t in transcripts)
     assert not (Path(api.settings.data_dir) / "tmp" / created["job_id"]).exists()
 
 
@@ -226,9 +241,24 @@ async def test_expired_download_returns_contract_error(api: SimpleNamespace, mon
     assert result["status"] == "done"
     now = api.jobs.time.time()
     monkeypatch.setattr(api.jobs.time, "time", lambda: now + 3601)
-    expired = await api.client.get(f"/api/jobs/{job_id}/download")
-    assert expired.status_code == 404
-    assert expired.json()["error"]["code"] == "RESULT_EXPIRED"
+    for path in ("download", "transcript"):
+        expired = await api.client.get(f"/api/jobs/{job_id}/{path}")
+        assert expired.status_code == 404
+        assert expired.json()["error"]["code"] == "RESULT_EXPIRED"
+    assert not (Path(api.settings.data_dir) / "results" / job_id).exists()
+
+
+@pytest.mark.asyncio
+async def test_transcript_is_not_available_before_the_job_is_done(api: SimpleNamespace) -> None:
+    api.control.block = asyncio.Event()
+    response = await submit(api.client, ["https://example.com/a.mp3"])
+    job_id = response.json()["job_id"]
+    await asyncio.wait_for(api.control.entered.wait(), 3)
+    pending = await api.client.get(f"/api/jobs/{job_id}/transcript")
+    assert pending.status_code == 404
+    assert pending.json()["error"]["code"] == "NOT_FOUND"
+    api.control.block.set()
+    assert (await finished(api.client, job_id))["status"] == "done"
 
 
 @pytest.mark.asyncio
@@ -267,7 +297,10 @@ async def test_cookie_security_headers_and_private_job_access(api: SimpleNamespa
     job_id = response.json()["job_id"]
     await finished(api.client, job_id)
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=api.main.app), base_url="http://testserver") as stranger:
-        for method, path in (("GET", f"/api/jobs/{job_id}"), ("GET", f"/api/jobs/{job_id}/download"), ("DELETE", f"/api/jobs/{job_id}")):
+        for method, path in (
+            ("GET", f"/api/jobs/{job_id}"), ("GET", f"/api/jobs/{job_id}/download"),
+            ("GET", f"/api/jobs/{job_id}/transcript"), ("DELETE", f"/api/jobs/{job_id}"),
+        ):
             denied = await stranger.request(method, path)
             assert denied.status_code == 404
             assert denied.json()["error"]["code"] == "NOT_FOUND"

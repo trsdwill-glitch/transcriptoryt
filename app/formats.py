@@ -6,6 +6,7 @@ call them with asyncio.to_thread from async code.
 from __future__ import annotations
 
 import io
+import json
 import math
 import re
 import unicodedata
@@ -359,6 +360,39 @@ def _unique_names(names: list[str]) -> list[str]:
         seen.add(candidate.lower())
         out.append(candidate)
     return out
+
+
+# ---------------------------------------------------------------- transcript data
+
+TRANSCRIPT_JSON_VERSION = 1
+
+
+def _seconds(value: float) -> float:
+    return round(_finite(value), 3)
+
+
+def transcripts_json(ts: list[Transcript]) -> bytes:
+    """The transcripts as data, so the browser can edit them and render any format.
+
+    Text is cleaned exactly as for the rendered files; times are non-negative seconds (ms precision).
+    """
+    body = {
+        "version": TRANSCRIPT_JSON_VERSION,
+        "transcripts": [
+            {
+                "title": _title(t),
+                "source": _clean(t.source),
+                "language": _clean(t.language).lower() or "und",
+                "duration_s": _seconds(t.duration_s),
+                "segments": [
+                    {"start": _seconds(s.start), "end": _seconds(s.end), "text": s.text}
+                    for s in _segments(t)
+                ],
+            }
+            for t in ts
+        ],
+    }
+    return json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
 
 
 # ---------------------------------------------------------------- public API

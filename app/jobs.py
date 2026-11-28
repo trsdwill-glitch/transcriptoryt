@@ -18,6 +18,7 @@ from app.models import AppError, AudioInfo, RenderedFile, Transcript
 logger = logging.getLogger(__name__)
 _T = TypeVar("_T")
 _TERMINAL = {"done", "error", "cancelled"}
+TRANSCRIPT_FILE = "transcript.json"
 
 
 def _error(error: AppError) -> dict[str, Any]:
@@ -208,16 +209,28 @@ class JobManager:
                 job.task.cancel()
             await asyncio.gather(job.task, return_exceptions=True)
 
-    async def download(self, job_id: str, identity: quota.Identity) -> tuple[Path, str, str]:
+    async def _done_result(self, job_id: str, identity: quota.Identity) -> tuple[Job, Path, dict[str, Any]]:
         job = self._get(job_id, identity)
         await self._expire_result(job)
         if job.status != "done":
             raise AppError("NOT_FOUND", "Result not found.", http_status=404)
-        if job.status == "done" and (job.result is None or job.result_path is None):
+        if job.result is None or job.result_path is None:
             raise AppError("RESULT_EXPIRED", "This result has expired.", http_status=404)
-        if job.result is None or job.result_path is None or not job.result_path.is_file():
+        return job, job.result_path, job.result
+
+    async def download(self, job_id: str, identity: quota.Identity) -> tuple[Path, str, str]:
+        _, path, result = await self._done_result(job_id, identity)
+        if not path.is_file():
             raise AppError("NOT_FOUND", "Result not found.", http_status=404)
-        return job.result_path, job.result["filename"], job.result["mime"]
+        return path, result["filename"], result["mime"]
+
+    async def transcript(self, job_id: str, identity: quota.Identity) -> Path:
+        """The transcripts as JSON (same owner check and lifetime as the download)."""
+        job, _, _ = await self._done_result(job_id, identity)
+        path = job.result_dir / TRANSCRIPT_FILE
+        if not path.is_file():
+            raise AppError("NOT_FOUND", "Result not found.", http_status=404)
+        return path
 
     @staticmethod
     def _check_cancelled(job: Job) -> None:
@@ -385,14 +398,15 @@ class JobManager:
             rendered = await _settle(asyncio.to_thread(formats.render_combined, transcripts, job.fmt, job.timestamps))
         else:
             rendered = await _settle(asyncio.to_thread(formats.render_zip, transcripts, job.fmt, job.timestamps))
-        result_path, result = await _settle(asyncio.to_thread(self._write_result, job, rendered))
+        data = await _settle(asyncio.to_thread(formats.transcripts_json, transcripts))
+        result_path, result = await _settle(asyncio.to_thread(self._write_result, job, rendered, data))
         self._check_cancelled(job)
         job.result_path, job.result = result_path, result
         job.progress = 1.0
         self._state(job, "done")
 
     @staticmethod
-    def _write_result(job: Job, rendered: RenderedFile) -> tuple[Path, dict[str, Any]]:
+    def _write_result(job: Job, rendered: RenderedFile, transcript_json: bytes) -> tuple[Path, dict[str, Any]]:
         filename = Path(rendered.filename.replace("\\", "/")).name
         filename = "".join(char for char in filename if ord(char) >= 32 and ord(char) != 127)
         if filename in {"", ".", ".."}:
@@ -401,9 +415,11 @@ class JobManager:
         # The display name is independent of the internal filesystem path.
         result_path = job.result_dir / "result"
         result_path.write_bytes(rendered.data)
+        (job.result_dir / TRANSCRIPT_FILE).write_bytes(transcript_json)
         result = {
             "filename": filename, "mime": rendered.mime, "size": len(rendered.data),
             "download_url": f"/api/jobs/{job.job_id}/download",
+            "transcript_url": f"/api/jobs/{job.job_id}/transcript",
         }
         return result_path, result
 

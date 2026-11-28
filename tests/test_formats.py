@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import io
+import json
+import math
 import random
 import re
 import zipfile
@@ -9,7 +11,7 @@ import zipfile
 import pytest
 from docx import Document
 
-from app.formats import COMBINABLE, FORMATS, render, render_combined, render_zip, safe_filename
+from app.formats import COMBINABLE, FORMATS, render, render_combined, render_zip, safe_filename, transcripts_json
 from app.models import AppError, Segment, Transcript
 
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -415,3 +417,28 @@ def test_zip_rejects_bad_format():
     with pytest.raises(AppError) as exc:
         render_zip(sample_set(), "pdf", True)
     assert exc.value.code == "BAD_FORMAT"
+
+
+def test_transcripts_json_carries_clean_segments_for_the_browser() -> None:
+    noisy = [seg(1.23456, 2.0, "  Hola   mundo  "), seg(3.0, 2.5, "Fin <b>"), seg(4.0, 5.0, "   "),
+             seg(math.nan, -1.0, "Sin tiempo")]
+    data = json.loads(transcripts_json([make(noisy, title="  Mi charla ", language="ES"), make(BASIC)]))
+    assert data["version"] == 1
+    first, second = data["transcripts"]
+    assert first["title"] == "Mi charla"
+    assert first["source"] == "https://youtu.be/abc"
+    assert first["language"] == "es"
+    assert first["duration_s"] == 95.0
+    # Control characters and blank segments go; an end before the start is clamped; NaN becomes 0.
+    assert first["segments"] == [
+        {"start": 1.235, "end": 2.0, "text": "Hola mundo"},
+        {"start": 3.0, "end": 3.0, "text": "Fin <b>"},
+        {"start": 0.0, "end": 0.0, "text": "Sin tiempo"},
+    ]
+    assert [s["text"] for s in second["segments"]] == ["Hello there.", "General Kenobi.", "Later."]
+
+
+def test_transcripts_json_is_utf8_and_marks_an_unknown_language() -> None:
+    raw = transcripts_json([make([seg(0, 1, "¿Qué tal? 你好")], language="")])
+    assert "¿Qué tal? 你好".encode() in raw
+    assert json.loads(raw)["transcripts"][0]["language"] == "und"

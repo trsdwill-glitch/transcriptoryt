@@ -365,7 +365,14 @@ async def download_job(job_id: str, request: Request) -> FileResponse:
     return FileResponse(path, media_type=mime, headers={"Content-Disposition": disposition})
 
 
-BROWSER_AUDIO_SLOTS = 2               # concurrent link downloads for on-device mode
+@app.get("/api/jobs/{job_id}/transcript")
+async def job_transcript(job_id: str, request: Request) -> FileResponse:
+    """Segments of every transcript as JSON, for the editor and browser-side formats."""
+    path = await manager.transcript(job_id, request.state.identity)
+    return FileResponse(path, media_type="application/json", headers={"Cache-Control": "no-store"})
+
+
+BROWSER_AUDIO_SLOTS = 2              # concurrent link downloads for on-device mode
 _browser_audio_slots: asyncio.Semaphore | None = None
 _browser_audio_users: set[str] = set()
 

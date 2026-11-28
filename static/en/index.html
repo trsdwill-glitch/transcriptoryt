@@ -35,8 +35,8 @@
   <script src="/assets/theme.js"></script>
   <link rel="stylesheet" href="/assets/style.css?v=5b33b3c56b">
   <link rel="stylesheet" href="/assets/transcriber.css?v=afd26303d7">
-  <script src="/assets/tool-copy.js?v=61fc765e48" defer></script>
-  <script src="/assets/app.js?v=f07f0764d6" defer></script>
+  <script src="/assets/tool-copy.js?v=6541e1cdcb" defer></script>
+  <script src="/assets/app.js?v=b7d8f0da71" defer></script>
 </head>
 <body class="transcriber">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -186,6 +186,29 @@
 
       <section class="result-panel" id="result-panel" aria-labelledby="result-heading" hidden>
         <h3 id="result-heading" data-i18n="resultTitle">Your transcript is ready</h3>
+        <div class="form-options export-options" id="export-options" hidden>
+          <div class="option">
+            <label for="export-format" data-i18n="format">Format</label>
+            <select id="export-format"></select>
+          </div>
+          <div class="option" id="export-marks-option">
+            <label for="export-marks" data-i18n="timestamps">Timestamps</label>
+            <select id="export-marks">
+              <option value="none" data-i18n="marksNone">None</option>
+              <option value="segment" data-i18n="marksSegment">On every sentence</option>
+              <option value="30" data-i18n="marks30">Every 30 seconds</option>
+              <option value="60" data-i18n="marks60">Every minute</option>
+            </select>
+          </div>
+          <div class="option" id="export-output-option" hidden>
+            <label for="export-output" data-i18n="output">Download as</label>
+            <select id="export-output">
+              <option value="combined" data-i18n="combined">One combined file</option>
+              <option value="separate" data-i18n="separate">One file per item (ZIP)</option>
+            </select>
+          </div>
+        </div>
+        <p class="hint" id="export-hint" hidden></p>
         <div class="result-actions">
           <button class="primary" type="button" id="download">Download</button>
           <button class="secondary" type="button" id="copy" data-i18n="copy" hidden>Copy</button>

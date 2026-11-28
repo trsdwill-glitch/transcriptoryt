@@ -167,7 +167,7 @@ async function transcribeAudio({ audio, language, timestamps, device, compact, p
       text: text.trim(), start: timestamp?.[0] ?? null, end: timestamp?.[1] ?? null,
     })).filter((segment) => segment.text);
     send(text || segments.length ? "done" : "error", text || segments.length
-      ? { text, segments, engine } : { reason: "empty" });
+      ? { text, segments, engine, language: spokenLanguage } : { reason: "empty" });
   } catch {
     if (engine === "webgpu") {
       // Retry with a fresh runtime because a failed ONNX session can block later calls.

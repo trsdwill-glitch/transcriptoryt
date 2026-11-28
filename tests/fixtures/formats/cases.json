@@ -1,0 +1,66 @@
+{
+  "transcripts": {
+    "basic": {
+      "title": "My Talk", "source": "https://youtu.be/abc", "language": "en", "duration_s": 95.0,
+      "segments": [
+        {"start": 0.0, "end": 3.2, "text": "Hello there."},
+        {"start": 3.2, "end": 7.0, "text": "General Kenobi."},
+        {"start": 65.9, "end": 70.0, "text": "Later."}
+      ]
+    },
+    "spanish_long": {
+      "title": "Entrevista: «Clase 3» / parte 1?", "source": "entrevista_final (1).m4a", "language": "es", "duration_s": 600.25,
+      "segments": [
+        {"start": 0.0, "end": 2.5, "text": "1. Primero, lo importante."},
+        {"start": 2.5, "end": 4.0, "text": "# no es un título"},
+        {"start": 4.0, "end": 5.0, "text": "- tampoco una lista"},
+        {"start": 5.2, "end": 21.7, "text": "Bueno, la verdad es que cuando empezamos con el proyecto no teníamos idea de cuánto iba a crecer, y en los primeros meses trabajábamos de noche, después del trabajo, con muchísimo entusiasmo pero poca experiencia."},
+        {"start": 21.7, "end": 23.0, "text": "La flecha --> no rompe los subtítulos & <b>tampoco</b> el HTML."},
+        {"start": 26.5, "end": 40.0, "text": "Usamos *asteriscos*, _guiones bajos_, `comillas` y [corchetes] ~a veces~."},
+        {"start": 40.0, "end": 41.0, "text": "Fin."},
+        {"start": 41.0, "end": 42.0, "text": "Otra."},
+        {"start": 42.0, "end": 43.0, "text": "Más."},
+        {"start": 43.0, "end": 44.0, "text": "Cinco."},
+        {"start": 44.0, "end": 45.0, "text": "Seis, nuevo párrafo."},
+        {"start": 50.0, "end": 51.0, "text": "2) Segundo punto."}
+      ]
+    },
+    "cjk": {
+      "title": "日本語のテスト", "source": "https://example.com/a.mp3", "language": "ja", "duration_s": 30.0,
+      "segments": [
+        {"start": 0.0, "end": 12.0, "text": "これは日本語の文章です。字幕が長すぎる場合は、句読点の後で分割されるべきです。さらに続く文章がここにあり、もう少し長くするために言葉を足しています。最後の文です。"},
+        {"start": 12.0, "end": 14.0, "text": "你好，世界！"},
+        {"start": 14.0, "end": 15.0, "text": "Mixed 中文 text"}
+      ]
+    },
+    "hours": {
+      "title": "Long recording", "source": "", "language": "und", "duration_s": 4000.0,
+      "segments": [
+        {"start": 59.5, "end": 61.0, "text": "Start."},
+        {"start": 3599.4, "end": 3600.6, "text": "Crossing the hour."},
+        {"start": 3725.0005, "end": 3726.9995, "text": "Rounding edges."}
+      ]
+    },
+    "messy": {
+      "title": "  con\u0007trol\tchars  ", "source": "  ", "language": "", "duration_s": -5,
+      "segments": [
+        {"start": -3, "end": -1, "text": "Negative times."},
+        {"start": 5, "end": 4, "text": "End   before start."},
+        {"start": 6, "end": 6, "text": "   "},
+        {"start": 7, "end": 30, "text": "Una frase con emojis 🎙️ que debería cortarse bien 😀 aunque tenga caracteres fuera del plano básico 𝄞 y siga bastante tiempo hasta el final."},
+        {"start": 31, "end": 32, "text": "Zero​width line separator"}
+      ]
+    },
+    "empty": {
+      "title": "", "source": "https://example.com", "language": "en", "duration_s": 10.0,
+      "segments": [{"start": 0, "end": 1, "text": "\u0001\u0002"}]
+    }
+  },
+  "combined": ["basic", "spanish_long", "cjk"],
+  "filenames": [
+    "My Talk", "  ", "CON", "con.backup", "a/b\\c:d*e?f\"g<h>i|j", "...hidden - ",
+    "Título con acentos y ñ", "‮evil​title", "Ω",
+    "Un título extremadamente largo que supera con holgura el límite de ochenta caracteres permitidos",
+    "漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字"
+  ]
+}

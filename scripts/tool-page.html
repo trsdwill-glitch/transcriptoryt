@@ -130,6 +130,29 @@
 
       <section class="result-panel" id="result-panel" aria-labelledby="result-heading" hidden>
         <h3 id="result-heading" data-i18n="resultTitle">{{resultTitle}}</h3>
+        <div class="form-options export-options" id="export-options" hidden>
+          <div class="option">
+            <label for="export-format" data-i18n="format">{{format}}</label>
+            <select id="export-format"></select>
+          </div>
+          <div class="option" id="export-marks-option">
+            <label for="export-marks" data-i18n="timestamps">{{timestamps}}</label>
+            <select id="export-marks">
+              <option value="none" data-i18n="marksNone">{{marksNone}}</option>
+              <option value="segment" data-i18n="marksSegment">{{marksSegment}}</option>
+              <option value="30" data-i18n="marks30">{{marks30}}</option>
+              <option value="60" data-i18n="marks60">{{marks60}}</option>
+            </select>
+          </div>
+          <div class="option" id="export-output-option" hidden>
+            <label for="export-output" data-i18n="output">{{output}}</label>
+            <select id="export-output">
+              <option value="combined" data-i18n="combined">{{combined}}</option>
+              <option value="separate" data-i18n="separate">{{separate}}</option>
+            </select>
+          </div>
+        </div>
+        <p class="hint" id="export-hint" hidden></p>
         <div class="result-actions">
           <button class="primary" type="button" id="download">{{downloadLabel}}</button>
           <button class="secondary" type="button" id="copy" data-i18n="copy" hidden>{{copy}}</button>
