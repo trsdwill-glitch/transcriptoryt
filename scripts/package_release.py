@@ -37,6 +37,9 @@ def release_files(root: Path) -> list[Path]:
             continue
         if any(part in EXCLUDED for part in relative.parts):
             continue
+        # Private planning notes, git-ignored too (see .gitignore).
+        if relative.parts[0] == "docs" and re.fullmatch(r"(COMPETENCIA|PLAN_.*|SEO_.*)\.md", path.name):
+            continue
         if ((path.name.startswith(".env") or path.name.endswith(".env"))
                 and not path.name.endswith(".example")):
             continue

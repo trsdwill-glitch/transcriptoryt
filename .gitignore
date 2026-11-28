@@ -19,3 +19,7 @@ youtube-report.json
 docs/referencias/
 # Outreach contacts (personal emails); not part of the public source.
 docs/outreach/
+# Private planning notes (strategy, competitors); not part of the public source.
+docs/COMPETENCIA.md
+docs/PLAN_*.md
+docs/SEO_*.md
