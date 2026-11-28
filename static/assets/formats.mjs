@@ -6,13 +6,14 @@
 //
 // Model: { title, source, language, duration_s, segments: [{ start, end, text }] }
 
-export const FORMATS = ["txt", "md", "docx", "srt", "vtt", "csv", "json"];
-export const COMBINABLE = ["txt", "md", "docx", "csv", "json"];
+export const FORMATS = ["txt", "md", "docx", "pdf", "srt", "vtt", "csv", "json"];
+export const COMBINABLE = ["txt", "md", "docx", "pdf", "csv", "json"];
 export const SUBTITLES = ["srt", "vtt"];
 export const MIME = {
   txt: "text/plain;charset=utf-8",
   md: "text/markdown;charset=utf-8",
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  pdf: "application/pdf",
   srt: "application/x-subrip;charset=utf-8",
   vtt: "text/vtt;charset=utf-8",
   csv: "text/csv;charset=utf-8",
@@ -472,6 +473,214 @@ function docx(ts, timestamps, interval, docTitle) {
   return makeDocument(docxParagraphs(ts, timestamps, interval), docTitle);
 }
 
+// ---------------------------------------------------------------- PDF
+
+// A real PDF without libraries: the standard Helvetica fonts every reader has, WinAnsi encoded.
+// That covers Latin-script languages; other scripts throw code "pdfUnsupported" so the caller
+// can fall back to the browser's print view.
+
+// Helvetica advance widths (1/1000 em) from its AFM, indexed by WinAnsi code.
+const HELVETICA = (() => {
+  const widths = new Array(256).fill(556);
+  const ascii = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278,
+    556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556,
+    1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778,
+    667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556,
+    333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556,
+    556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584];
+  ascii.forEach((width, index) => { widths[32 + index] = width; });
+  const high = { 0x80: 556, 0x82: 222, 0x83: 556, 0x84: 333, 0x85: 1000, 0x86: 556, 0x87: 556, 0x88: 333,
+    0x89: 1000, 0x8a: 667, 0x8b: 333, 0x8c: 1000, 0x8e: 611, 0x91: 222, 0x92: 222, 0x93: 333, 0x94: 333,
+    0x95: 350, 0x96: 556, 0x97: 1000, 0x98: 333, 0x99: 1000, 0x9a: 500, 0x9b: 333, 0x9c: 944, 0x9e: 500, 0x9f: 667 };
+  for (const [code, width] of Object.entries(high)) widths[code] = width;
+  const latin1 = [278, 333, 556, 556, 556, 556, 260, 556, 333, 737, 370, 556, 584, 333, 737, 333,
+    400, 584, 333, 333, 333, 556, 537, 278, 333, 333, 365, 556, 834, 834, 834, 611,
+    667, 667, 667, 667, 667, 667, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278,
+    722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611,
+    556, 556, 556, 556, 556, 556, 889, 500, 556, 556, 556, 556, 278, 278, 278, 278,
+    556, 556, 556, 556, 556, 556, 556, 584, 611, 556, 556, 556, 556, 500, 556, 500];
+  latin1.forEach((width, index) => { widths[0xa0 + index] = width; });
+  return widths;
+})();
+const WIN_ANSI = new Map(Object.entries({
+  "€": 0x80, "‚": 0x82, "ƒ": 0x83, "„": 0x84, "…": 0x85, "†": 0x86, "‡": 0x87, "ˆ": 0x88, "‰": 0x89,
+  "Š": 0x8a, "‹": 0x8b, "Œ": 0x8c, "Ž": 0x8e, "‘": 0x91, "’": 0x92, "“": 0x93, "”": 0x94, "•": 0x95,
+  "–": 0x96, "—": 0x97, "˜": 0x98, "™": 0x99, "š": 0x9a, "›": 0x9b, "œ": 0x9c, "ž": 0x9e, "Ÿ": 0x9f,
+  "‐": 0x2d, "‑": 0x2d, "‒": 0x2d, "−": 0x2d,
+}));
+
+/** Text as WinAnsi codes. Unsupported letters throw; other unsupported symbols (emoji) are dropped. */
+function winAnsi(text) {
+  const codes = [];
+  for (const char of String(text).normalize("NFC")) {
+    const code = char.codePointAt(0);
+    if (char === "→") codes.push(0x2d, 0x3e);
+    else if (WIN_ANSI.has(char)) codes.push(WIN_ANSI.get(char));
+    else if ((code >= 0x20 && code < 0x7f) || (code >= 0xa0 && code <= 0xff)) codes.push(code);
+    else if (/\p{L}/u.test(char)) {
+      const error = new Error("This text needs a font the PDF writer does not have.");
+      error.code = "pdfUnsupported";
+      throw error;
+    }
+  }
+  return codes;
+}
+
+const PAGE = { width: 595.28, height: 841.89, margin: 56.69, top: 62, bottom: 62 };
+const STYLE = {
+  title: { font: "F2", size: 16, leading: 20, gray: 0 },
+  meta: { font: "F3", size: 9, leading: 12, gray: 0.35 },
+  body: { font: "F1", size: 11, leading: 15.5, gray: 0 },
+  mark: { font: "F2", size: 9.5, gray: 0.27 },
+};
+
+function measure(codes, style) {
+  // Bold glyphs run slightly wider than the regular widths used here.
+  const factor = style.font === "F2" ? 1.06 : 1;
+  return codes.reduce((sum, code) => sum + HELVETICA[code], 0) * style.size / 1000 * factor;
+}
+
+/** Greedy word wrap; `firstIndent` leaves room for a timestamp on the first line. */
+function wrapCodes(codes, style, width, firstIndent = 0) {
+  const words = [];
+  let current = [];
+  for (const code of codes) {
+    if (code === 0x20) {
+      if (current.length) words.push(current);
+      current = [];
+    } else current.push(code);
+  }
+  if (current.length) words.push(current);
+  const space = measure([0x20], style);
+  const lines = [];
+  let line = [];
+  let lineWidth = 0;
+  const limit = () => width - (lines.length ? 0 : firstIndent);
+  for (let word of words) {
+    let wordWidth = measure(word, style);
+    if (line.length && lineWidth + space + wordWidth > limit()) {
+      lines.push(line);
+      line = [];
+      lineWidth = 0;
+    }
+    // A word longer than a whole line is cut by characters.
+    while (wordWidth > limit() && word.length > 1) {
+      let cut = word.length - 1;
+      while (cut > 1 && measure(word.slice(0, cut), style) > limit() - (line.length ? lineWidth + space : 0)) cut -= 1;
+      lines.push(line.length ? [...line, 0x20, ...word.slice(0, cut)] : word.slice(0, cut));
+      line = [];
+      lineWidth = 0;
+      word = word.slice(cut);
+      wordWidth = measure(word, style);
+    }
+    line = line.length ? [...line, 0x20, ...word] : word;
+    lineWidth = measure(line, style);
+  }
+  if (line.length || !lines.length) lines.push(line);
+  return lines;
+}
+
+function pdfString(codes) {
+  let out = "(";
+  for (const code of codes) {
+    if (code === 0x28 || code === 0x29 || code === 0x5c) out += `\\${String.fromCharCode(code)}`;
+    else if (code < 0x20 || code > 0x7e) out += `\\${code.toString(8).padStart(3, "0")}`;
+    else out += String.fromCharCode(code);
+  }
+  return `${out})`;
+}
+
+function pdfTextString(text) {
+  // Document info strings: UTF-16BE with a byte order mark, written as hex.
+  let hex = "FEFF";
+  for (let i = 0; i < text.length; i += 1) hex += text.charCodeAt(i).toString(16).padStart(4, "0").toUpperCase();
+  return `<${hex}>`;
+}
+
+const fixed = (value) => (Math.round(value * 100) / 100).toString();
+
+/** Lay out the transcripts on A4 pages and write the PDF bytes. */
+function pdf(ts, timestamps, interval, docTitle) {
+  const width = PAGE.width - 2 * PAGE.margin;
+  const pages = [];
+  let ops = null;
+  let y = 0;
+  const newPage = () => {
+    ops = [];
+    pages.push(ops);
+    y = PAGE.height - PAGE.top;
+  };
+  const room = (height) => {
+    if (y - height < PAGE.bottom) newPage();
+  };
+  const text = (codes, style, x) => {
+    ops.push(`BT /${style.font} ${style.size} Tf ${style.gray} g ${fixed(x)} ${fixed(y)} Td ${pdfString(codes)} Tj ET`);
+  };
+  ts.forEach((t) => {
+    newPage();
+    for (const line of wrapCodes(winAnsi(title(t)), STYLE.title, width)) {
+      room(STYLE.title.leading);
+      y -= STYLE.title.size;
+      text(line, STYLE.title, PAGE.margin);
+      y -= STYLE.title.leading - STYLE.title.size;
+    }
+    y -= 2;
+    for (const line of wrapCodes(winAnsi(meta(t, false)), STYLE.meta, width)) {
+      room(STYLE.meta.leading);
+      y -= STYLE.meta.leading;
+      text(line, STYLE.meta, PAGE.margin);
+    }
+    y -= 12;
+    for (const block of blocks(t, timestamps, interval)) {
+      const mark = block.mark ? winAnsi(`[${block.mark}]`) : [];
+      const indent = mark.length ? measure(mark, STYLE.mark) + measure([0x20], STYLE.body) : 0;
+      const lines = wrapCodes(winAnsi(block.text), STYLE.body, width, indent);
+      lines.forEach((line, index) => {
+        room(STYLE.body.leading);
+        y -= STYLE.body.leading;
+        if (index === 0 && mark.length) text(mark, STYLE.mark, PAGE.margin);
+        text(line, STYLE.body, PAGE.margin + (index === 0 ? indent : 0));
+      });
+      y -= block.mark ? 3 : 7;
+    }
+  });
+  const total = pages.length;
+  pages.forEach((page, index) => {
+    const label = winAnsi(`${index + 1} / ${total}`);
+    const style = { font: "F1", size: 8.5, gray: 0.45 };
+    page.push(`BT /F1 8.5 Tf 0.45 g ${fixed((PAGE.width - measure(label, style)) / 2)} 30 Td ${pdfString(label)} Tj ET`);
+  });
+
+  const objects = [];
+  const add = (body) => {
+    objects.push(body);
+    return objects.length; // the object number
+  };
+  add("<< /Type /Catalog /Pages 2 0 R >>");
+  add(""); // the page tree, filled in once the page numbers are known
+  const fonts = ["Helvetica", "Helvetica-Bold", "Helvetica-Oblique"]
+    .map((name) => add(`<< /Type /Font /Subtype /Type1 /BaseFont /${name} /Encoding /WinAnsiEncoding >>`));
+  const info = add(`<< /Title ${pdfTextString(docTitle)} /Producer (transcriptoryt) >>`);
+  const kids = pages.map((page) => {
+    const stream = page.join("\n");
+    const contents = add(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
+    return add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE.width} ${PAGE.height}] `
+      + `/Resources << /Font << /F1 ${fonts[0]} 0 R /F2 ${fonts[1]} 0 R /F3 ${fonts[2]} 0 R >> >> /Contents ${contents} 0 R >>`);
+  });
+  objects[1] = `<< /Type /Pages /Kids [${kids.map((id) => `${id} 0 R`).join(" ")}] /Count ${kids.length} >>`;
+  // Every byte is ASCII, so string offsets are byte offsets.
+  let out = "%PDF-1.4\n";
+  const offsets = objects.map((body, index) => {
+    const offset = out.length;
+    out += `${index + 1} 0 obj\n${body}\nendobj\n`;
+    return offset;
+  });
+  const xref = out.length;
+  out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map((offset) => `${String(offset).padStart(10, "0")} 00000 n \n`).join("")}`;
+  out += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return encoder.encode(out);
+}
+
 // ---------------------------------------------------------------- file names
 
 const RESERVED = new Set(["con", "prn", "aux", "nul",
@@ -597,6 +806,7 @@ function renderOne(ts, format, options, docTitle) {
     case "txt": return txt(ts, timestamps, interval);
     case "md": return md(ts, timestamps, interval);
     case "docx": return docx(ts, timestamps, interval, docTitle);
+    case "pdf": return pdf(ts, timestamps, interval, docTitle);
     case "csv": return csv(ts);
     case "json": return jsonDocument(ts);
     case "srt": return srt(ts[0], subtitles);

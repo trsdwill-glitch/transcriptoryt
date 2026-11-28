@@ -74,7 +74,73 @@ test("several transcripts download as one combined file or a ZIP with unique nam
   assert.equal(combined.filename, "transcripts.txt");
   const single = exportResult([basic], "vtt", { combine: true });
   assert.equal(single.filename, "My Talk.vtt");
-  assert.throws(() => exportResult([basic], "pdf"), /Unsupported/);
+  assert.throws(() => exportResult([basic], "doc"), /Unsupported/);
+});
+
+/** Check a PDF written by formats.mjs: every xref offset points at its object. */
+function parsePdf(data) {
+  const source = decoder.decode(data);
+  assert.match(source, /^%PDF-1\.4\n/);
+  assert.match(source, /%%EOF\n$/);
+  const xref = Number(/startxref\n(\d+)\n%%EOF\n$/.exec(source)[1]);
+  assert.equal(source.slice(xref, xref + 5), "xref\n");
+  const [, count] = /^xref\n0 (\d+)\n/.exec(source.slice(xref));
+  const entries = source.slice(xref).split("\n").slice(3, 2 + Number(count));
+  entries.forEach((entry, index) => {
+    assert.match(entry, /^\d{10} 00000 n $/);
+    assert.equal(source.slice(Number(entry.slice(0, 10))).startsWith(`${index + 1} 0 obj\n`), true, `object ${index + 1}`);
+  });
+  for (const [, length, stream] of source.matchAll(/<< \/Length (\d+) >>\nstream\n([\s\S]*?)\nendstream/g)) {
+    assert.equal(stream.length, Number(length));
+  }
+  assert.ok([...data].every((byte) => byte < 0x80), "ASCII only");
+  const pages = Number(/\/Type \/Pages \/Kids \[[^\]]*\] \/Count (\d+)/.exec(source)[1]);
+  return { source, pages };
+}
+
+test("PDF is a real, valid file with Latin text encoded for Helvetica", () => {
+  const t = { title: "Charla: ¿qué es (esto)?", source: "audio.mp3", language: "es", duration_s: 70, segments: [
+    { start: 0, end: 4, text: "Acentos áéíóú ñ ü € – “comillas” y \\ barra (paréntesis)." },
+    { start: 65, end: 69, text: "Un emoji 😀 se omite → flecha." },
+  ] };
+  const file = render(t, "pdf");
+  assert.equal(file.filename, "Charla ¿qué es (esto).pdf");
+  assert.equal(file.mime, "application/pdf");
+  const { source, pages } = parsePdf(file.data);
+  assert.equal(pages, 1);
+  assert.match(source, /\(\[00:00\]\) Tj/);
+  assert.match(source, /Acentos \\341\\351\\355\\363\\372 \\361 \\374 \\200 \\226 \\223comillas\\224 y \\\\ barra \\\(par\\351ntesis\\\)\./);
+  assert.match(source, /\(Un emoji se omite -> flecha\.\) Tj/);
+  assert.match(source, /\/Title <FEFF0043/);
+  assert.match(source, /\(1 \/ 1\) Tj/);
+});
+
+test("PDF wraps long text inside the margins and continues on new pages", () => {
+  const sentence = "Esta frase bastante larga se repite para llenar varias páginas del documento PDF.";
+  const t = { title: "Largo", source: "", language: "es", duration_s: 4000, segments:
+    Array.from({ length: 220 }, (_, i) => ({ start: i * 18, end: i * 18 + 17, text: `${sentence} ${sentence}` })) };
+  const { source, pages } = parsePdf(render(t, "pdf").data);
+  assert.ok(pages >= 6, `pages=${pages}`);
+  assert.match(source, new RegExp(`\\(${pages} / ${pages}\\) Tj`));
+  // Every line starts inside the page and none starts below the bottom margin.
+  for (const [, x, y] of source.matchAll(/ g ([\d.]+) ([\d.]+) Td/g)) {
+    assert.ok(Number(x) >= 56.69 && Number(x) < 540, `x=${x}`);
+    assert.ok(Number(y) === 30 || Number(y) >= 62 - 0.01, `y=${y}`);
+  }
+  assert.match(source, /\[1:01:12\]/);
+  const words = parsePdf(render({ ...t, segments: [{ start: 0, end: 1, text: "x".repeat(400) }] }, "pdf").data).source;
+  assert.ok(words.match(/\(x+\) Tj/g).length >= 4, "a word longer than a line is cut");
+});
+
+test("combined PDF starts each transcript on a new page; other scripts are refused", () => {
+  const basic = cases.transcripts.basic;
+  const combined = exportResult([basic, { ...basic, title: "Otra" }], "pdf", { combine: true });
+  assert.equal(combined.filename, "transcripts.pdf");
+  assert.equal(parsePdf(combined.data).pages, 2);
+  const zip = exportResult([basic, basic], "pdf", { combine: false });
+  assert.deepEqual(Object.keys(unzip(zip.data)), ["My Talk.pdf", "My Talk (2).pdf"]);
+  assert.throws(() => render(cases.transcripts.cjk, "pdf"), { code: "pdfUnsupported" });
+  assert.throws(() => render({ ...basic, segments: [{ start: 0, end: 1, text: "Привет" }] }, "pdf"), { code: "pdfUnsupported" });
 });
 
 test("CSV is spreadsheet-safe and JSON keeps the model", () => {

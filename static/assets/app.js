@@ -594,7 +594,7 @@ function subtitlePreferences() {
 }
 
 function exportChoices(job) {
-  return [...formats.FORMATS.filter((format) => !job.untimed || !subtitleFormats.has(format)), "pdf"];
+  return formats.FORMATS.filter((format) => !job.untimed || !subtitleFormats.has(format));
 }
 
 function exportOptions(job) {
@@ -609,7 +609,15 @@ function exportFile(job) {
   const key = [job.exportFormat, job.exportMarks, job.exportOutput, job.revision ?? 0, JSON.stringify(job.exportSubtitles)].join("|");
   if (job.exportKey !== key) {
     job.exportKey = key;
-    job.export = job.exportFormat === "pdf" ? undefined : formats.exportResult(job.transcripts, job.exportFormat, exportOptions(job));
+    job.pdfFallback = false;
+    try {
+      job.export = formats.exportResult(job.transcripts, job.exportFormat, exportOptions(job));
+    } catch (error) {
+      // Scripts outside Helvetica (Chinese, Cyrillic...) are printed to PDF by the browser instead.
+      if (error.code !== "pdfUnsupported") throw error;
+      job.export = undefined;
+      job.pdfFallback = true;
+    }
     // Text formats preview as themselves; DOCX, PDF and ZIP downloads preview as plain text.
     const shown = job.export && typeof job.export.data === "string" ? job.export
       : formats.exportResult(job.transcripts, "txt", { ...exportOptions(job), combine: true });
@@ -649,7 +657,7 @@ function renderExport(job) {
   if (!choices.includes(job.exportFormat)) job.exportFormat = choices[0];
   const key = `${uiLanguage}|${choices.join()}`;
   if (exportFormatInput.dataset.choices !== key) {
-    populateSelect(exportFormatInput, choices, job.exportFormat, (value) => (value === "pdf" ? t("pdfFormat") : value.toUpperCase()));
+    populateSelect(exportFormatInput, choices, job.exportFormat, (value) => value.toUpperCase());
     exportFormatInput.dataset.choices = key;
   }
   exportFormatInput.value = job.exportFormat;
@@ -657,15 +665,15 @@ function renderExport(job) {
   exportOutputInput.value = job.exportOutput;
   const subtitles = subtitleFormats.has(job.exportFormat);
   const many = job.transcripts.length > 1;
-  const canCombine = job.exportFormat === "pdf" || formats.COMBINABLE.includes(job.exportFormat);
+  const canCombine = formats.COMBINABLE.includes(job.exportFormat);
   $("export-marks-option").hidden = job.untimed || subtitles || ["csv", "json"].includes(job.exportFormat);
   $("export-output-option").hidden = !many || !canCombine;
   renderSubtitleOptions(job, subtitles);
-  const hint = job.untimed ? "exportUntimed" : many && !canCombine ? "combineHint" : job.exportFormat === "pdf" ? "pdfHint" : "";
+  const file = exportFile(job);
+  const hint = job.untimed ? "exportUntimed" : many && !canCombine ? "combineHint" : job.pdfFallback ? "pdfFallbackHint" : "";
   $("export-hint").hidden = !hint;
   setText($("export-hint"), hint ? t(hint) : "");
-  const file = exportFile(job);
-  const extension = job.exportFormat === "pdf" ? "pdf" : file.filename.split(".").pop();
+  const extension = file ? file.filename.split(".").pop() : "pdf";
   setText(downloadButton, t("download", { format: extension.toUpperCase() }));
 }
 
@@ -683,6 +691,7 @@ function renderResult(job) {
     setText(downloadButton, t("download", { format: extension.toUpperCase() }));
   }
   downloadButton.disabled = Boolean(job.downloading || job.modelLoading);
+  $("inapp-hint").hidden = !inAppBrowser;
   const showPreview = job.preview !== undefined || (!model && /\.(txt|md)$/i.test(job.result.filename ?? ""));
   $("preview").hidden = !showPreview;
   copyButton.hidden = job.preview === undefined;
@@ -895,6 +904,51 @@ async function loadPreview(job) {
   if (visibleJob() === job) renderResult(job);
 }
 
+// iPhone and iPad, including the in-app browsers of Google, Instagram and others (all WebKit).
+const appleMobile = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+const inAppBrowser = /GSA\/|FBAN|FBAV|FB_IAB|Instagram|Line\/|LinkedInApp|Twitter|Snapchat|Pinterest|MicroMessenger|; wv\)/.test(navigator.userAgent);
+
+function saveDataUrl(file, type) {
+  const bytes = typeof file.data === "string" ? new TextEncoder().encode(file.data) : file.data;
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  const anchor = document.createElement("a");
+  anchor.href = `data:${type};base64,${btoa(binary)}`;
+  anchor.download = file.filename;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+}
+
+/**
+ * Hand a built file to the user. iOS in-app browsers ignore blob: downloads, so on iPhone and iPad
+ * the share sheet offers "Save to Files", Drive or Mail; without it, a data: URL is tried instead.
+ * Must run before any await: sharing and downloading need the tap that started them.
+ */
+function deliverFile(file, job) {
+  const type = file.mime.split(";")[0];
+  const blob = new Blob([file.data], { type: file.mime });
+  if (appleMobile) {
+    let shared;
+    try {
+      shared = new File([blob], file.filename, { type });
+    } catch {
+      shared = undefined;
+    }
+    if (shared && navigator.canShare?.({ files: [shared] })) {
+      navigator.share({ files: [shared] }).catch((error) => {
+        if (error?.name === "AbortError" || visibleJob() !== job) return; // closed by the user
+        job.feedback = "inAppHint";
+        renderResult(job);
+      });
+      return;
+    }
+    saveDataUrl(file, type);
+    return;
+  }
+  saveBlob(blob, file.filename);
+}
+
 function saveBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
@@ -913,12 +967,12 @@ async function downloadResult() {
   if (modelled(job)) {
     // Built here and saved before any await, so mobile browsers keep the download.
     try {
-      if (job.exportFormat === "pdf") {
-        job.feedback = printTranscript(job);
-      } else {
-        const file = exportFile(job);
-        saveBlob(new Blob([file.data], { type: file.mime }), file.filename);
+      const file = exportFile(job);
+      if (file) {
         job.feedback = undefined;
+        deliverFile(file, job);
+      } else {
+        job.feedback = printTranscript(job);
       }
       job.savedRevision = job.revision;
     } catch {
