@@ -7,7 +7,7 @@ set "zip=%project%dist\transcriptor-lws.zip"
 set "report=%project%dist\estado-vps.txt"
 set "host=root@185.98.139.30"
 set "sshOptions=-o StrictHostKeyChecking=yes -o ConnectTimeout=10 -o NumberOfPasswordPrompts=1"
-set "expected=3dd32726ce869b418574ad31b4ed52a447072f4ef129f9e765079f0960fd54ee"
+set "expected=fb59ab399820f8fcc1f1cec3f6934048a15ccb119f50aaac791bdb274967282b"
 set "upload=/root/.transcriptor-lws-%RANDOM%-%RANDOM%.part"
 
 if not exist "%zip%" (

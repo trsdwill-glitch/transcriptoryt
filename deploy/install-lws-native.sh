@@ -6,7 +6,7 @@ key_file=$1
 # Optional "ACCOUNT_ID:TOKEN" for Cloudflare Workers AI (summary fallback); empty keeps the VPS values.
 cloudflare_file=${2:-}
 domain=transcriptoryt.com
-release_hash=3dd32726ce869b418574ad31b4ed52a447072f4ef129f9e765079f0960fd54ee
+release_hash=fb59ab399820f8fcc1f1cec3f6934048a15ccb119f50aaac791bdb274967282b
 base=/opt/transcriptoryt
 release=$base/releases/$release_hash
 private=/etc/transcriptoryt
