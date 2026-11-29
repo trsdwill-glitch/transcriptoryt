@@ -126,6 +126,8 @@ function errorText(error) {
     maxMin: p.max_min ?? config?.max_file_min ?? 120,
     remaining: localNumber(p.remaining_min ?? quota?.remaining_min ?? 0),
     wait: waitTime(p.resets_in_s),
+    minWords: p.min_words ?? config?.summary_min_words ?? 80,
+    maxChars: localNumber(p.max_chars ?? config?.summary_max_chars ?? 120000),
   });
 }
 
@@ -708,7 +710,275 @@ function renderResult(job) {
   const preview = (job.preview ?? "").slice(0, previewLimit);
   if (previewText.value !== preview) previewText.value = preview;
   setText($("result-feedback"), job.feedback ? t(job.feedback) : "");
+  renderSummary(job);
 }
+
+// ---------------------------------------------------------------- AI summary
+
+const summaryPollMs = 2000;
+let summaryConfigRequested = false;
+const summaryBusy = new Set(["submitting", "queued", "running"]);
+// Server codes that mean "not your fault, try again" or "gone": shown with summary wording.
+const summaryGeneric = {
+  NOT_FOUND: "summaryLost", RESULT_EXPIRED: "summaryLost", CANCELLED: "summaryCancelled",
+  PROVIDER_ERROR: "summaryFailed", INTERNAL: "summaryFailed", TIMEOUT: "summaryFailed", UNAVAILABLE: "summaryFailed",
+};
+
+function summaryChoices(job) {
+  return job.transcripts.length > 1 ? ["all", ...job.transcripts.map((_, index) => String(index))] : ["0"];
+}
+
+function transcriptName(job, index) {
+  return job.transcripts[index].title || t("itemFallback", { number: index + 1 });
+}
+
+/** The text sent for summarizing: the chosen file (or all of them, with their names) as edited. */
+function summarySource(job) {
+  const choices = summaryChoices(job);
+  if (!choices.includes(job.summaryFile)) job.summaryFile = choices[0];
+  const indexes = job.summaryFile === "all" ? job.transcripts.map((_, index) => index) : [Number(job.summaryFile)];
+  const bodies = indexes.map((index) => {
+    const body = job.transcripts[index].segments.map((segment) => segment.text.trim()).filter(Boolean).join(" ");
+    return indexes.length > 1 ? `${transcriptName(job, index)}\n${body}` : body;
+  });
+  const spoken = indexes.map((index) => job.transcripts[index].language).find((code) => code && code !== "und");
+  return {
+    text: bodies.join("\n\n"), language: spoken ?? "",
+    title: indexes.length === 1 ? job.transcripts[indexes[0]].title || "" : "",
+    key: `${job.summaryFile}|${job.revision ?? 0}`,
+  };
+}
+
+function summaryErrorText(error) {
+  if (summaryGeneric[error.code]) return t(summaryGeneric[error.code]);
+  if (error.code === "connectionError") return t("connectionError");
+  return errorText(error);
+}
+
+function summaryQuotaText() {
+  const left = quota?.summaries_left;
+  if (!Number.isFinite(left)) return "";
+  if (left <= 0) return t("summaryNoneLeft", { wait: waitTime(quota.summaries_resets_in_s) });
+  return left === 1 ? t("summaryLeftOne") : t("summaryLeft", { count: left });
+}
+
+function summaryProgress(summary) {
+  if (summary.status === "queued" && summary.position > 1) return t("summaryQueued", { count: summary.position - 1 });
+  if (summary.status !== "running") return t("summaryStarting");
+  return summary.parts > 1 && summary.part > 0
+    ? t("summaryWorkingPart", { part: summary.part, parts: summary.parts }) : t("summaryWorking");
+}
+
+function renderSummaryResult(summary) {
+  const box = $("summary-result");
+  const result = summary?.status === "done" ? summary.result : undefined;
+  box.hidden = !result;
+  if (!result || box.dataset.summary === summary.id) return;
+  box.dataset.summary = summary.id;
+  $("summary-name").hidden = !result.title;
+  setText($("summary-name"), result.title);
+  // An answer that could not be split into parts is still shown whole.
+  const paragraph = result.paragraph || (result.points.length ? "" : result.text);
+  $("summary-paragraph").hidden = !paragraph;
+  setText($("summary-paragraph"), paragraph);
+  $("summary-points").replaceChildren(...result.points.map((point) => {
+    const item = document.createElement("li");
+    item.textContent = point;
+    return item;
+  }));
+}
+
+function renderSummary(job) {
+  const available = Boolean(config?.summaries) && modelled(job);
+  $("summary").hidden = !available;
+  if (!modelled(job)) return;
+  // On-device results need the server's settings to know whether summaries exist (asked once:
+  // offline, the editor re-renders often and must not retry on every keystroke).
+  if (!config && !summaryConfigRequested && !mock && location.protocol !== "file:") {
+    summaryConfigRequested = true;
+    loadServerConfig();
+  }
+  if (!available) return;
+  const summary = job.summary;
+  const busy = summaryBusy.has(summary?.status);
+  // Opened subtitle files have no audio: only on-device transcriptions get the stronger notice.
+  const onDevice = job.mode === "local" && job.kind !== "subtitles";
+  setText($("summary-privacy"), t(onDevice ? "summaryPrivacyLocal" : "summaryPrivacy"));
+  const choices = summaryChoices(job);
+  const source = summarySource(job);
+  const select = $("summary-file");
+  const names = choices.map((choice) => choice === "all" ? t("summaryAll") : transcriptName(job, Number(choice)));
+  if (select.dataset.names !== names.join("\n")) {
+    select.replaceChildren(...choices.map((choice, index) => new Option(names[index], choice)));
+    select.dataset.names = names.join("\n");
+  }
+  select.value = job.summaryFile;
+  select.disabled = busy;
+  $("summary-file-option").hidden = choices.length < 2;
+
+  const done = summary?.status === "done";
+  const fresh = done && summary.key === source.key;
+  const words = source.text.split(/\s+/).filter(Boolean).length;
+  const precheck = words < (config.summary_min_words ?? 80) ? { code: "SUMMARY_TOO_SHORT" }
+    : source.text.length > (config.summary_max_chars ?? 120000) ? { code: "SUMMARY_TOO_LONG" } : undefined;
+  const noneLeft = quota?.summaries_left === 0;
+  let status;
+  if (busy) status = summaryProgress(summary);
+  else if (fresh) status = summaryQuotaText();
+  else if (precheck) status = errorText(precheck);
+  else if (summary?.error && summary.key === source.key) status = summaryErrorText(summary.error);
+  else if (done) status = [t("summaryStale"), summaryQuotaText()].filter(Boolean).join(" ");
+  else status = summaryQuotaText();
+  setText($("summary-status"), status);
+
+  const start = $("summary-start");
+  start.hidden = busy || fresh;
+  start.disabled = Boolean(precheck) || noneLeft;
+  setText(start, t(done ? "summaryAgain" : "summaryStart"));
+  const cancel = $("summary-cancel");
+  cancel.hidden = !summary?.id || !busy;
+  cancel.disabled = Boolean(summary?.cancelRequested);
+  renderSummaryResult(summary);
+  setText($("summary-feedback"), done && summary.feedback ? t(summary.feedback) : "");
+}
+
+function applySummary(job, summary, view) {
+  summary.id = view.summary_id ?? summary.id;
+  summary.status = view.status;
+  summary.part = view.part;
+  summary.parts = view.parts;
+  summary.position = view.queue_position;
+  summary.result = view.result ?? undefined;
+  summary.error = view.error ?? undefined;
+  if (view.quota) quota = { ...quota, ...view.quota };
+}
+
+function scheduleSummaryPoll(job, summary) {
+  clearTimeout(summary.timer);
+  if (summary.status === "queued" || summary.status === "running") {
+    summary.timer = setTimeout(() => void pollSummary(job, summary), summaryPollMs);
+  }
+}
+
+async function pollSummary(job, summary) {
+  // A newer transcription replaced this one: stop asking; the server lets the result expire.
+  if (job.summary !== summary || visibleJob() !== job) return;
+  try {
+    applySummary(job, summary, await json(`/api/summaries/${encodeURIComponent(summary.id)}`));
+  } catch (error) {
+    // A network blip keeps polling; a server answer (expired, restarted) ends it.
+    if (error instanceof ApiError) {
+      summary.status = "error";
+      summary.error = error.detail;
+    }
+  }
+  if (job.summary !== summary) return;
+  if (visibleJob() === job) renderResult(job);
+  scheduleSummaryPoll(job, summary);
+}
+
+async function startSummary() {
+  const job = visibleJob();
+  if (!modelled(job) || !config?.summaries || summaryBusy.has(job.summary?.status)) return;
+  const source = summarySource(job);
+  const summary = { status: "submitting", key: source.key, title: source.title };
+  job.summary = summary;
+  renderResult(job);
+  try {
+    applySummary(job, summary, await json("/api/summaries", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: source.text, language: source.language }),
+    }));
+  } catch (error) {
+    summary.status = "error";
+    summary.error = error instanceof ApiError ? error.detail : { code: "connectionError" };
+    if (summary.error.code === "SUMMARY_QUOTA_EXCEEDED") await refreshQuota();
+  }
+  if (visibleJob() === job) renderResult(job);
+  scheduleSummaryPoll(job, summary);
+}
+
+async function cancelSummary() {
+  const job = visibleJob();
+  const summary = job?.summary;
+  if (!summary?.id || !summaryBusy.has(summary.status) || summary.cancelRequested) return;
+  summary.cancelRequested = true;
+  renderResult(job);
+  try {
+    await json(`/api/summaries/${encodeURIComponent(summary.id)}`, { method: "DELETE" });
+  } catch {
+    // The next poll shows whatever state the server kept.
+  }
+  clearTimeout(summary.timer);
+  await pollSummary(job, summary);
+}
+
+function summaryText(summary) {
+  const { title, paragraph, points, text } = summary.result;
+  const lines = [];
+  if (title) lines.push(title, "");
+  if (paragraph) lines.push(paragraph, "");
+  if (points.length) lines.push(...points.map((point) => `- ${point}`), "");
+  if (!paragraph && !points.length) lines.push(text, "");
+  lines.push(t("summaryNote"));
+  return lines.join("\n");
+}
+
+async function copySummary() {
+  const job = visibleJob();
+  const summary = job?.summary;
+  if (summary?.status !== "done") return;
+  const text = summaryText(summary);
+  try {
+    await navigator.clipboard.writeText(text);
+    summary.feedback = "copied";
+  } catch {
+    // Older in-app browsers: copy through a temporary field.
+    const field = document.createElement("textarea");
+    field.value = text;
+    field.setAttribute("readonly", "");
+    field.style.position = "fixed";
+    field.style.opacity = "0";
+    document.body.append(field);
+    field.select();
+    try {
+      summary.feedback = document.execCommand("copy") ? "copied" : "summaryCopyFailed";
+    } catch {
+      summary.feedback = "summaryCopyFailed";
+    }
+    field.remove();
+    if (summary.feedback !== "copied") {
+      // Leave the summary selected so it can be copied by hand.
+      const range = document.createRange();
+      range.setStartBefore($("summary-name"));
+      range.setEndAfter($("summary-points"));
+      getSelection()?.removeAllRanges();
+      getSelection()?.addRange(range);
+    }
+  }
+  if (visibleJob() === job) renderResult(job);
+}
+
+function downloadSummary() {
+  const job = visibleJob();
+  const summary = job?.summary;
+  if (summary?.status !== "done" || !formats) return;
+  const base = summary.title || job.transcripts[0]?.title || "";
+  const filename = formats.safeFilename(base ? `${base} - ${t("summaryFileName")}` : t("summaryFileName"), "txt");
+  // Built and handed over before any await, so mobile browsers keep the download.
+  deliverFile({ filename, mime: "text/plain;charset=utf-8", data: summaryText(summary) }, job);
+}
+
+$("summary-start").addEventListener("click", () => void startSummary());
+$("summary-cancel").addEventListener("click", () => void cancelSummary());
+$("summary-copy").addEventListener("click", () => void copySummary());
+$("summary-download").addEventListener("click", downloadSummary);
+$("summary-file").addEventListener("change", () => {
+  const job = visibleJob();
+  if (!modelled(job) || summaryBusy.has(job.summary?.status)) return;
+  job.summaryFile = $("summary-file").value;
+  renderResult(job);
+});
 
 function transcriptPath(job) {
   const expected = `${basePath(job)}/transcript`;
@@ -1307,6 +1577,8 @@ function loadServerConfig() {
       config = loaded;
       renderAudioLanguages();
       renderForm();
+      const shown = visibleJob();
+      if (shown?.result) renderResult(shown);
     } catch {
       config = undefined;
       quotaLoading = false;

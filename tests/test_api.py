@@ -722,8 +722,8 @@ async def test_summary_too_long_body_is_rejected(summary_api: SimpleNamespace, m
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(("language", "prompt"), [
-    ("auto", "the same language as the transcript"),
-    ("<script>", "the same language as the transcript"),
+    ("auto", "Spanish"),  # unknown: guessed from the (Spanish) text
+    ("<script>", "Spanish"),
     ("EN", "English"),
 ])
 async def test_summary_language_is_whitelisted(summary_api: SimpleNamespace, language: str, prompt: str) -> None:

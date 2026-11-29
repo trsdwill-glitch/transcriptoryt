@@ -150,6 +150,18 @@
   .transcriber .main-nav a { min-height: 2.5rem; padding: 0.3rem; }
 }
 
+/* Result: AI summary */
+.summary-box { display: grid; gap: 0.6rem; padding-top: 0.9rem; border-top: 1px solid var(--line); }
+.summary-box h4 { margin: 0; font-size: 1rem; font-weight: 600; }
+.summary-box .hint { margin: 0; }
+.summary-box .option { max-width: 24rem; }
+#summary-status:empty, #summary-feedback:empty { display: none; }
+.summary-result { display: grid; gap: 0.5rem; padding: 0.9rem 1.1rem; border-inline-start: 3px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--subtle); }
+.summary-result p { margin: 0; line-height: 1.6; }
+.summary-name { font-weight: 600; }
+.summary-points { margin: 0; padding-inline-start: 1.25rem; line-height: 1.6; }
+.summary-points li + li { margin-top: 0.25rem; }
+
 /* Result: export options and the text editor */
 .export-options { margin-bottom: 0.25rem; }
 .editor { margin-top: 0.25rem; }

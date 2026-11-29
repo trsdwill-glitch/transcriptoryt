@@ -493,3 +493,28 @@ async def test_unexpected_provider_exception_falls_back(env) -> None:
     snap = await run_one(manager, identity(), words(200))
     assert snap["result"]["provider"] == "cloudflare"
     assert await quota.provider_used("groq") == 0
+
+
+@pytest.mark.parametrize(("text", "code"), [
+    ("Hoy hablamos con Marta, que coordina la cooperativa de reciclaje en el barrio. Todo empezó cuando "
+     "cerró una fábrica y quedaron sin trabajo unas cuarenta personas, pero no se rindieron y con los "
+     "vecinos armaron un grupo que hoy es muy conocido en la ciudad.", "es"),
+    ("Today we talk with Marta, who coordinates the recycling cooperative La Esquina in San Vicente. It "
+     "all began when a factory closed and about forty people lost their jobs, but they did not give up "
+     "and with their neighbors they built a group that is now well known in the city.", "en"),
+    ("Hoje falamos com a Marta, que coordena a cooperativa de reciclagem do bairro. Tudo começou quando "
+     "uma fábrica fechou e cerca de quarenta pessoas ficaram sem trabalho, mas elas não desistiram e com "
+     "os vizinhos montaram um grupo que hoje é muito conhecido na cidade.", "pt"),
+    ("Marta Ibarra La Esquina San Vicente 2017 2020", ""),
+])
+def test_guess_language(text: str, code: str) -> None:
+    assert sm.guess_language(text) == code
+
+
+@pytest.mark.asyncio
+async def test_unknown_language_is_guessed_for_the_prompt(env) -> None:
+    groq = FakeProvider("groq")
+    manager = sm.SummaryManager(providers=lambda: [groq])
+    english = " ".join(["The city asked them to run the collection and they bought their first truck."] * 12)
+    await run_one(manager, identity(), english, language="")
+    assert "Write in English" in groq.calls[0][0]

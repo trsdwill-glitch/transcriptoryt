@@ -34,9 +34,9 @@
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <script src="/assets/theme.js"></script>
   <link rel="stylesheet" href="/assets/style.css?v=5b33b3c56b">
-  <link rel="stylesheet" href="/assets/transcriber.css?v=739bd3a79b">
-  <script src="/assets/tool-copy.js?v=86c491b0aa" defer></script>
-  <script src="/assets/app.js?v=61bf95cfb8" defer></script>
+  <link rel="stylesheet" href="/assets/transcriber.css?v=a1427049cd">
+  <script src="/assets/tool-copy.js?v=9ee787db74" defer></script>
+  <script src="/assets/app.js?v=c4f212b953" defer></script>
 </head>
 <body class="transcriber">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -225,6 +225,30 @@
           <span id="result-feedback" class="hint" role="status"></span>
         </div>
         <p class="hint" id="inapp-hint" data-i18n="inAppHint" hidden>If the download doesn’t start, open this page in your browser: in the ··· menu, choose “Open in Safari” or “Open in Chrome”.</p>
+        <section class="summary-box" id="summary" aria-labelledby="summary-heading" hidden>
+          <h4 id="summary-heading" data-i18n="summaryTitle">AI summary</h4>
+          <p class="hint" id="summary-privacy"></p>
+          <div class="option" id="summary-file-option" hidden>
+            <label for="summary-file" data-i18n="summaryFile">What to summarize</label>
+            <select id="summary-file"></select>
+          </div>
+          <div class="result-actions">
+            <button class="secondary" type="button" id="summary-start" data-i18n="summaryStart">Summarize</button>
+            <button class="secondary" type="button" id="summary-cancel" data-i18n="summaryCancel" hidden>Cancel summary</button>
+          </div>
+          <p class="hint" id="summary-status" role="status" aria-live="polite"></p>
+          <div class="summary-result" id="summary-result" hidden>
+            <p class="summary-name" id="summary-name"></p>
+            <p id="summary-paragraph"></p>
+            <ul class="summary-points" id="summary-points"></ul>
+            <p class="hint" data-i18n="summaryNote">Automatic summary: it may leave out or mix up details. Check it against the text.</p>
+            <div class="result-actions">
+              <button class="secondary" type="button" id="summary-copy" data-i18n="copy">Copy</button>
+              <button class="secondary" type="button" id="summary-download" data-i18n="summaryDownload">Download TXT</button>
+              <span class="hint" id="summary-feedback" role="status"></span>
+            </div>
+          </div>
+        </section>
         <details class="output-settings editor" id="editor" hidden>
           <summary data-i18n="editorSummary">Edit the text</summary>
           <p class="hint" data-i18n="editorHelp">Changes apply to every download. Nothing is saved on the server.</p>

@@ -169,6 +169,30 @@
           <span id="result-feedback" class="hint" role="status"></span>
         </div>
         <p class="hint" id="inapp-hint" data-i18n="inAppHint" hidden>{{inAppHint}}</p>
+        <section class="summary-box" id="summary" aria-labelledby="summary-heading" hidden>
+          <h4 id="summary-heading" data-i18n="summaryTitle">{{summaryTitle}}</h4>
+          <p class="hint" id="summary-privacy"></p>
+          <div class="option" id="summary-file-option" hidden>
+            <label for="summary-file" data-i18n="summaryFile">{{summaryFile}}</label>
+            <select id="summary-file"></select>
+          </div>
+          <div class="result-actions">
+            <button class="secondary" type="button" id="summary-start" data-i18n="summaryStart">{{summaryStart}}</button>
+            <button class="secondary" type="button" id="summary-cancel" data-i18n="summaryCancel" hidden>{{summaryCancel}}</button>
+          </div>
+          <p class="hint" id="summary-status" role="status" aria-live="polite"></p>
+          <div class="summary-result" id="summary-result" hidden>
+            <p class="summary-name" id="summary-name"></p>
+            <p id="summary-paragraph"></p>
+            <ul class="summary-points" id="summary-points"></ul>
+            <p class="hint" data-i18n="summaryNote">{{summaryNote}}</p>
+            <div class="result-actions">
+              <button class="secondary" type="button" id="summary-copy" data-i18n="copy">{{copy}}</button>
+              <button class="secondary" type="button" id="summary-download" data-i18n="summaryDownload">{{summaryDownload}}</button>
+              <span class="hint" id="summary-feedback" role="status"></span>
+            </div>
+          </div>
+        </section>
         <details class="output-settings editor" id="editor" hidden>
           <summary data-i18n="editorSummary">{{editorSummary}}</summary>
           <p class="hint" data-i18n="editorHelp">{{editorHelp}}</p>
