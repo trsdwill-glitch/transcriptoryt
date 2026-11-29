@@ -50,24 +50,9 @@
           <summary data-i18n="outputSettings">{{outputSettings}}</summary>
           <div class="form-options">
             <div class="option">
-              <label for="format" data-i18n="format">{{format}}</label>
-              <select id="format"><option value="txt">TXT</option><option value="md">MD</option><option value="docx">DOCX</option><option value="srt">SRT</option><option value="vtt">VTT</option></select>
-            </div>
-            <label class="check-option"><input type="checkbox" id="timestamps" checked> <span data-i18n="timestamps">{{timestamps}}</span></label>
-            <div class="option">
-              <label for="language" data-i18n="language">{{language}}</label>
+              <label class="sr-only" for="language" data-i18n="language">{{language}}</label>
               <select id="language"><option value="auto" data-i18n="auto">{{auto}}</option></select>
             </div>
-          </div>
-          <div class="combine-option" id="combine-option" hidden>
-            <div class="option">
-              <label for="output" data-i18n="output">{{output}}</label>
-              <select id="output">
-                <option value="combined" data-i18n="combined">{{combined}}</option>
-                <option value="separate" data-i18n="separate">{{separate}}</option>
-              </select>
-            </div>
-            <p class="hint" id="combine-hint" data-i18n="combineHint" hidden>{{combineHint}}</p>
           </div>
         </details>
       </form>
@@ -86,17 +71,7 @@
           <summary data-i18n="outputSettings">{{outputSettings}}</summary>
           <div class="form-options">
             <div class="option">
-              <label for="local-format" data-i18n="format">{{format}}</label>
-              <select id="local-format">
-                <option value="txt">TXT</option>
-                <option value="md">Markdown (MD)</option>
-                <option value="docx">Word (DOCX)</option>
-                <option value="srt">SRT</option>
-                <option value="vtt">VTT</option>
-              </select>
-            </div>
-            <div class="option">
-              <label for="local-language" data-i18n="language">{{language}}</label>
+              <label class="sr-only" for="local-language" data-i18n="language">{{language}}</label>
               <select id="local-language">
                 <option value="auto" data-i18n="auto">{{auto}}</option>
                 <option value="en" lang="en">English</option>
@@ -104,7 +79,6 @@
                 <option value="pt" lang="pt">Português</option>
               </select>
             </div>
-            <label class="check-option"><input type="checkbox" id="local-timestamps"> <span data-i18n="timestamps">{{timestamps}}</span></label>
           </div>
         </details>
         <div class="local-actions">

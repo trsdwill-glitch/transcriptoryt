@@ -35,8 +35,8 @@
   <script src="/assets/theme.js"></script>
   <link rel="stylesheet" href="/assets/style.css?v=5b33b3c56b">
   <link rel="stylesheet" href="/assets/transcriber.css?v=0869741a2d">
-  <script src="/assets/tool-copy.js?v=2744742182" defer></script>
-  <script src="/assets/app.js?v=1c9c3d15d8" defer></script>
+  <script src="/assets/tool-copy.js?v=0e889a8bba" defer></script>
+  <script src="/assets/app.js?v=106a91a32d" defer></script>
 </head>
 <body class="transcriber">
   <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -103,27 +103,12 @@
         <!-- With several links the submit button moves here, below all of them. -->
         <div class="submit-row" id="submit-row" hidden></div>
         <details class="output-settings">
-          <summary data-i18n="outputSettings">Formato e idioma</summary>
+          <summary data-i18n="outputSettings">Idioma del audio</summary>
           <div class="form-options">
             <div class="option">
-              <label for="format" data-i18n="format">Formato</label>
-              <select id="format"><option value="txt">TXT</option><option value="md">MD</option><option value="docx">DOCX</option><option value="srt">SRT</option><option value="vtt">VTT</option></select>
-            </div>
-            <label class="check-option"><input type="checkbox" id="timestamps" checked> <span data-i18n="timestamps">Marcas de tiempo</span></label>
-            <div class="option">
-              <label for="language" data-i18n="language">Idioma del audio</label>
+              <label class="sr-only" for="language" data-i18n="language">Idioma del audio</label>
               <select id="language"><option value="auto" data-i18n="auto">Detectar idioma original</option></select>
             </div>
-          </div>
-          <div class="combine-option" id="combine-option" hidden>
-            <div class="option">
-              <label for="output" data-i18n="output">Descargar como</label>
-              <select id="output">
-                <option value="combined" data-i18n="combined">Un solo archivo combinado</option>
-                <option value="separate" data-i18n="separate">Un archivo por elemento (ZIP)</option>
-              </select>
-            </div>
-            <p class="hint" id="combine-hint" data-i18n="combineHint" hidden>SRT y VTT guardan cada elemento en un archivo separado dentro del ZIP.</p>
           </div>
         </details>
       </form>
@@ -139,20 +124,10 @@
         </div>
         <p class="hint" id="local-help" data-i18n="localHelp">La primera vez se descarga el modelo de voz.</p>
         <details class="output-settings">
-          <summary data-i18n="outputSettings">Formato e idioma</summary>
+          <summary data-i18n="outputSettings">Idioma del audio</summary>
           <div class="form-options">
             <div class="option">
-              <label for="local-format" data-i18n="format">Formato</label>
-              <select id="local-format">
-                <option value="txt">TXT</option>
-                <option value="md">Markdown (MD)</option>
-                <option value="docx">Word (DOCX)</option>
-                <option value="srt">SRT</option>
-                <option value="vtt">VTT</option>
-              </select>
-            </div>
-            <div class="option">
-              <label for="local-language" data-i18n="language">Idioma del audio</label>
+              <label class="sr-only" for="local-language" data-i18n="language">Idioma del audio</label>
               <select id="local-language">
                 <option value="auto" data-i18n="auto">Detectar idioma original</option>
                 <option value="en" lang="en">English</option>
@@ -160,7 +135,6 @@
                 <option value="pt" lang="pt">Português</option>
               </select>
             </div>
-            <label class="check-option"><input type="checkbox" id="local-timestamps"> <span data-i18n="timestamps">Marcas de tiempo</span></label>
           </div>
         </details>
         <div class="local-actions">
@@ -286,7 +260,7 @@
 <article class="prose guide"><h2>Cómo convertir audio a texto en 3 pasos</h2>
 <ol>
   <li><strong>Elige la grabación.</strong> Abre un MP3, WAV, M4A o una nota de voz de tu equipo, o pega un enlace de YouTube. Para varios archivos a la vez, usa «Servidor». Escucha unos segundos de la grabación para comprobar que se entiende la voz.</li>
-  <li><strong>Transcribe.</strong> Pulsa «Transcribir» y espera a que aparezca el resultado. Puedes dejar que la herramienta detecte el idioma o elegirlo en «Formato e idioma» si ya lo conoces.</li>
+  <li><strong>Transcribe.</strong> Pulsa «Transcribir» y espera a que aparezca el resultado. Puedes dejar que la herramienta detecte el idioma o elegirlo en «Idioma del audio» si ya lo conoces.</li>
   <li><strong>Corrige y descarga.</strong> Revisa el texto, corrige lo que haga falta y elige el formato al final: Word, PDF, TXT o subtítulos. Puedes bajar el mismo resultado en varios formatos sin volver a transcribir.</li>
 </ol>
 <h2>Transcripción de audio online sin registro</h2>

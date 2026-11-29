@@ -2,7 +2,7 @@
 "use strict";
 
 const storageKey = "transcriptor.preferences";
-const defaults = { format: "txt", timestamps: true, language: "auto", output: "combined" };
+const defaults = { language: "auto" };
 const query = new URLSearchParams(location.search);
 const mock = query.get("mock") === "1";
 const apiFetch = mock ? createMockApi() : (path, options) => fetch(path, options);
@@ -31,9 +31,7 @@ const form = $("job-form");
 const localForm = $("local-form");
 const localFileInput = $("local-file");
 const localUrlInput = $("local-url");
-const localFormatInput = $("local-format");
 const localLanguageInput = $("local-language");
-const localTimestampsInput = $("local-timestamps");
 const localSubmitButton = $("local-submit");
 const modeButtons = [...document.querySelectorAll("[data-mode]")];
 // iPadOS can report the desktop Mac user agent.
@@ -49,10 +47,7 @@ const localSupported = isSecureContext && location.protocol !== "file:" && typeo
 const linkEntries = $("link-entries");
 const fileInput = $("file-input");
 const dropArea = $("drop-area");
-const formatInput = $("format");
 const languageInput = $("language");
-const timestampsInput = $("timestamps");
-const outputInput = $("output");
 const submitButton = $("submit-button");
 const fileList = $("file-list");
 const cancelButton = $("cancel");
@@ -83,7 +78,6 @@ let mode = !mock && query.get("mode") === "local" ? "local" : "server";
 let worker;
 let configLoading;
 let localClock;
-let localTimestamps = false;
 
 function readPreferences() {
   try {
@@ -342,17 +336,11 @@ function renderForm() {
   }
   $("open-subtitles").disabled = busy;
   const localLocked = busy || !localSupported;
-  const needsTiming = subtitleFormats.has(localFormatInput.value);
-  localFileInput.disabled = localUrlInput.disabled = localLanguageInput.disabled = localFormatInput.disabled = localLocked;
-  localTimestampsInput.disabled = localLocked || needsTiming;
-  localTimestampsInput.checked = needsTiming || localTimestamps;
+  localFileInput.disabled = localUrlInput.disabled = localLanguageInput.disabled = localLocked;
   localSubmitButton.disabled = busy || !localSupported || (!localFileInput.files.length && !localUrlInput.value.trim());
   const locked = busy || !config;
   const count = filledLinks().length + files.length;
   const tooMany = config && count > config.max_items;
-  const format = formatInput.value;
-  const subtitles = subtitleFormats.has(format);
-  const canCombine = config?.combinable.includes(format) ?? false;
   const full = config && count >= config.max_items;
   for (const element of form.querySelectorAll("input, select, button")) element.disabled = locked;
   // The first field can be filled while the configuration is loading.
@@ -360,12 +348,6 @@ function renderForm() {
   $("add-link").disabled = locked || urlInputs().length + files.length >= config.max_items;
   $("upload-button").disabled = $("choose-files").disabled = fileInput.disabled = locked || full;
   submitButton.disabled = locked || Boolean(tooMany);
-  timestampsInput.checked = subtitles || preferences.timestamps !== false;
-  timestampsInput.disabled = locked || subtitles;
-  $("combine-option").hidden = count < 2;
-  $("combine-hint").hidden = canCombine || count < 2;
-  outputInput.querySelector("option[value=combined]").disabled = !canCombine;
-  outputInput.value = canCombine && preferences.output === "combined" ? "combined" : "separate";
   setText($("upload-help"), t("uploadHelp", {
     maxItems: config?.max_items ?? 5, maxMb: config?.max_upload_mb ?? 500, maxMin: config?.max_file_min ?? 120,
   }));
@@ -478,13 +460,34 @@ function modelled(job) {
   return Boolean(job?.transcripts && formats);
 }
 
+/**
+ * The last format, timestamps and output chosen when downloading. Choices saved by older versions
+ * of the form (format, timestamps, output) are carried over.
+ */
+function exportPreferences() {
+  const saved = preferences.export ?? {};
+  const format = saved.format ?? preferences.format;
+  return {
+    format: typeof format === "string" ? format : "txt",
+    marks: ["none", "segment", "30", "60"].includes(saved.marks) ? saved.marks : preferences.timestamps === false ? "none" : "segment",
+    output: saved.output ?? (preferences.outputChosen && preferences.output === "separate" ? "separate" : "combined"),
+  };
+}
+
+function saveExportPreferences(job) {
+  preferences.export = { format: job.exportFormat, marks: job.exportMarks, output: job.exportOutput };
+  savePreferences();
+}
+
 /** Keep the transcript as data so any format can be downloaded after transcribing. */
-function setModel(job, transcripts, { format, timestamps, combine, untimed = false }) {
+function setModel(job, transcripts, { format, untimed = false } = {}) {
+  const chosen = exportPreferences();
   job.transcripts = transcripts;
   job.untimed = untimed;
-  job.exportFormat = format;
-  job.exportMarks = timestamps && !untimed ? "segment" : "none";
-  job.exportOutput = combine ? "combined" : "separate";
+  // Unavailable choices (subtitles without timing, a removed format) fall back in renderExport.
+  job.exportFormat = format ?? chosen.format;
+  job.exportMarks = untimed ? "none" : chosen.marks;
+  job.exportOutput = chosen.output;
   job.exportSubtitles = subtitlePreferences();
   job.exportKey = undefined;
   job.history = new editing.History();
@@ -715,7 +718,7 @@ async function loadTranscripts(job) {
   try {
     const [data] = await Promise.all([json(transcriptPath(job)), loadFormats()]);
     if (!Array.isArray(data?.transcripts) || !data.transcripts.length) throw new Error("No transcripts");
-    setModel(job, data.transcripts, job.requested);
+    setModel(job, data.transcripts);
     job.feedback = undefined;
   } catch {
     job.feedback = undefined;
@@ -840,13 +843,15 @@ async function submit(event) {
   const data = new FormData();
   data.set("urls", JSON.stringify(urls));
   for (const file of files) data.append("files", file, file.name);
-  data.set("format", formatInput.value);
+  // The server still renders one file for clients without the transcript endpoint.
+  const chosen = exportPreferences();
+  const serverFormat = config.formats.includes(chosen.format) ? chosen.format : "txt";
+  data.set("format", serverFormat);
   data.set("language", languageInput.value);
-  data.set("timestamps", String(timestampsInput.checked));
-  data.set("combine", String(count > 1 && outputInput.value === "combined"));
+  data.set("timestamps", String(chosen.marks !== "none"));
+  data.set("combine", String(count > 1 && chosen.output === "combined" && config.combinable.includes(serverFormat)));
   const job = {
     mode: "server", status: "submitting", items: [], cancelRequested: false,
-    requested: { format: formatInput.value, timestamps: timestampsInput.checked, combine: data.get("combine") === "true" },
   };
   currentJob = job;
   showNotice();
@@ -1101,15 +1106,11 @@ async function completeLocalJob(job, data) {
       ...data, source: job.source, duration: job.duration,
       language: data.language || (job.options.language === "auto" ? "und" : job.options.language),
     });
-    const wantedTiming = job.options.timestamps || subtitleFormats.has(job.format);
-    setModel(job, [transcript], {
-      format: untimed && subtitleFormats.has(job.format) ? "txt" : job.format,
-      timestamps: job.options.timestamps, combine: false, untimed,
-    });
+    setModel(job, [transcript], { untimed });
     exportFile(job);
     job.result = { local: true };
     job.progress = 1;
-    finishLocalJob(job, "done", untimed && wantedTiming ? "localMissingTiming" : undefined);
+    finishLocalJob(job, "done");
   } catch (error) {
     if (currentJob === job && job.status === "formatting") {
       finishLocalJob(job, "error", "localFormatFailed");
@@ -1214,9 +1215,9 @@ async function submitLocal(event) {
   }
   if (unsavedEdits() && !confirm(t("unsavedConfirm"))) return;
   const job = {
-    mode: "local", source: link || picked.name, file: link ? undefined : picked, format: localFormatInput.value,
+    mode: "local", source: link || picked.name, file: link ? undefined : picked,
     status: link ? "localFetching" : "localReading", items: [], startedAt: performance.now(), completed: 0,
-    options: { language: localLanguageInput.value, timestamps: localTimestampsInput.checked },
+    options: { language: localLanguageInput.value },
   };
   currentJob = job;
   showNotice();
@@ -1297,7 +1298,6 @@ function loadServerConfig() {
       // Establish the cookie before enabling job submission.
       await refreshQuota();
       config = loaded;
-      populateSelect(formatInput, config.formats, preferences.format, (value) => value.toUpperCase());
       renderAudioLanguages();
       renderForm();
     } catch {
@@ -1323,10 +1323,6 @@ function chooseMode(value) {
 
 form.addEventListener("submit", submit);
 localForm.addEventListener("submit", submitLocal);
-localFormatInput.addEventListener("change", renderForm);
-localTimestampsInput.addEventListener("change", () => {
-  localTimestamps = localTimestampsInput.checked;
-});
 localUrlInput.addEventListener("input", renderForm);
 localFileInput.addEventListener("change", () => {
   showNotice();
@@ -1357,14 +1353,11 @@ dropArea.addEventListener("drop", (event) => {
   dropArea.classList.remove("is-dragging");
   receiveFiles(event.dataTransfer.files);
 });
-for (const input of [formatInput, languageInput, timestampsInput, outputInput]) {
-  input.addEventListener("change", () => {
-    preferences[input.id] = input.type === "checkbox" ? input.checked : input.value;
-    if (input === outputInput) preferences.outputChosen = true;
-    savePreferences();
-    renderForm();
-  });
-}
+languageInput.addEventListener("change", () => {
+  preferences.language = languageInput.value;
+  savePreferences();
+  renderForm();
+});
 cancelButton.addEventListener("click", () => {
   const job = currentJob;
   if (!isBusy() || job.cancelRequested) return;
@@ -1382,6 +1375,8 @@ for (const [input, field] of [[exportFormatInput, "exportFormat"], [exportMarksI
     if (!modelled(job)) return;
     job[field] = input.value;
     job.feedback = undefined;
+    // Opened subtitle files start from the other subtitle format: that is not the user's usual choice.
+    if (job.kind !== "subtitles" || field !== "exportFormat") saveExportPreferences(job);
     renderResult(job);
   });
 }
@@ -1428,7 +1423,7 @@ async function openSubtitles(file) {
   }
   const job = { mode, kind: "subtitles", status: "done", items: [], source: file.name, result: { local: true } };
   // Converting is the usual reason to open a subtitle file: start from the other subtitle format.
-  setModel(job, [transcript], { format: /\.vtt$/i.test(file.name) ? "srt" : "vtt", timestamps: true, combine: false });
+  setModel(job, [transcript], { format: /\.vtt$/i.test(file.name) ? "srt" : "vtt" });
   currentJob = job;
   showNotice();
   renderForm();

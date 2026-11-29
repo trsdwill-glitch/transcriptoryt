@@ -35,8 +35,8 @@
   <script src="/assets/theme.js"></script>
   <link rel="stylesheet" href="/assets/style.css?v=5b33b3c56b">
   <link rel="stylesheet" href="/assets/transcriber.css?v=0869741a2d">
-  <script src="/assets/tool-copy.js?v=2744742182" defer></script>
-  <script src="/assets/app.js?v=1c9c3d15d8" defer></script>
+  <script src="/assets/tool-copy.js?v=0e889a8bba" defer></script>
+  <script src="/assets/app.js?v=106a91a32d" defer></script>
 </head>
 <body class="transcriber">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -103,27 +103,12 @@
         <!-- With several links the submit button moves here, below all of them. -->
         <div class="submit-row" id="submit-row" hidden></div>
         <details class="output-settings">
-          <summary data-i18n="outputSettings">Format and language</summary>
+          <summary data-i18n="outputSettings">Audio language</summary>
           <div class="form-options">
             <div class="option">
-              <label for="format" data-i18n="format">Format</label>
-              <select id="format"><option value="txt">TXT</option><option value="md">MD</option><option value="docx">DOCX</option><option value="srt">SRT</option><option value="vtt">VTT</option></select>
-            </div>
-            <label class="check-option"><input type="checkbox" id="timestamps" checked> <span data-i18n="timestamps">Timestamps</span></label>
-            <div class="option">
-              <label for="language" data-i18n="language">Audio language</label>
+              <label class="sr-only" for="language" data-i18n="language">Audio language</label>
               <select id="language"><option value="auto" data-i18n="auto">Detect original language</option></select>
             </div>
-          </div>
-          <div class="combine-option" id="combine-option" hidden>
-            <div class="option">
-              <label for="output" data-i18n="output">Download as</label>
-              <select id="output">
-                <option value="combined" data-i18n="combined">One combined file</option>
-                <option value="separate" data-i18n="separate">One file per item (ZIP)</option>
-              </select>
-            </div>
-            <p class="hint" id="combine-hint" data-i18n="combineHint" hidden>SRT and VTT keep each item in a separate file inside the ZIP.</p>
           </div>
         </details>
       </form>
@@ -139,20 +124,10 @@
         </div>
         <p class="hint" id="local-help" data-i18n="localHelp">The first run downloads the speech model.</p>
         <details class="output-settings">
-          <summary data-i18n="outputSettings">Format and language</summary>
+          <summary data-i18n="outputSettings">Audio language</summary>
           <div class="form-options">
             <div class="option">
-              <label for="local-format" data-i18n="format">Format</label>
-              <select id="local-format">
-                <option value="txt">TXT</option>
-                <option value="md">Markdown (MD)</option>
-                <option value="docx">Word (DOCX)</option>
-                <option value="srt">SRT</option>
-                <option value="vtt">VTT</option>
-              </select>
-            </div>
-            <div class="option">
-              <label for="local-language" data-i18n="language">Audio language</label>
+              <label class="sr-only" for="local-language" data-i18n="language">Audio language</label>
               <select id="local-language">
                 <option value="auto" data-i18n="auto">Detect original language</option>
                 <option value="en" lang="en">English</option>
@@ -160,7 +135,6 @@
                 <option value="pt" lang="pt">Português</option>
               </select>
             </div>
-            <label class="check-option"><input type="checkbox" id="local-timestamps"> <span data-i18n="timestamps">Timestamps</span></label>
           </div>
         </details>
         <div class="local-actions">
@@ -287,7 +261,7 @@
 <h2>How to transcribe audio to text</h2>
       <ol class="steps">
         <li><strong>Add your audio</strong><p>Open an audio or video file, or paste a YouTube link. Server mode also takes several files in one job.</p></li>
-        <li><strong>Transcribe</strong><p>Press Transcribe. The language is detected automatically, or you can pick it under Format and language.</p></li>
+        <li><strong>Transcribe</strong><p>Press Transcribe. The language is detected automatically, or you can pick it under Audio language.</p></li>
         <li><strong>Edit and download</strong><p>Fix any names in the text, then choose the format: Word, PDF, TXT, Markdown, SRT, VTT, CSV or JSON. You can download several formats without transcribing again.</p></li>
       </ol>
       <p class="why-note"><strong>Why use transcriptoryt?</strong> <span>No sign-up, no subscription and no paid plan. Choose on-device processing that keeps your audio on your computer, or server transcription for long files and batches. The code is open source.</span></p>
