@@ -348,6 +348,13 @@ const pageCopy = {
       localFileLabel: "O elige la nota de voz (.opus u .ogg)",
     },
   },
+  subtitles: {
+    es: {
+      toolTitle: "Generar subtítulos",
+      uploadPrompt: "Arrastra aquí tu video o audio",
+      sourceLabel: "Enlace del video",
+    },
+  },
 };
 
 function toolCopy(kind, locale) {

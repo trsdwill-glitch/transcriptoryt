@@ -485,7 +485,9 @@ function setModel(job, transcripts, { format, untimed = false } = {}) {
   job.transcripts = transcripts;
   job.untimed = untimed;
   // Unavailable choices (subtitles without timing, a removed format) fall back in renderExport.
-  job.exportFormat = format ?? chosen.format;
+  // The subtitles page starts from subtitles unless the saved choice already is one.
+  const pageFormat = pageKind === "subtitles" && !subtitleFormats.has(chosen.format) ? "srt" : chosen.format;
+  job.exportFormat = format ?? pageFormat;
   job.exportMarks = untimed ? "none" : chosen.marks;
   job.exportOutput = chosen.output;
   job.exportSubtitles = subtitlePreferences();

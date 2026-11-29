@@ -29,6 +29,13 @@ export const pages = [
     intro: "Guarda la nota de voz como archivo y ábrela aquí para leerla, corregirla y descargarla en Word, PDF o TXT. Sin cuenta y sin reenviar el audio a un bot.",
   },
   {
+    key: "subtitles", lang: "es", path: "/generar-subtitulos/", label: "Generar subtítulos",
+    title: "Generar subtítulos online gratis: SRT y VTT | transcriptoryt",
+    description: "Genera subtítulos para tu video gratis y sin registro: descarga el SRT o VTT sin pagar, ajusta líneas y tiempos, y súbelo a YouTube o a tu editor.",
+    heading: "Generar subtítulos para un video, online y gratis",
+    intro: "Sube tu video o pega un enlace de YouTube y descarga los subtítulos en SRT o VTT, listos para YouTube, CapCut o Premiere. También puedes abrir un SRT que ya tengas para corregirlo o convertirlo.",
+  },
+  {
     key: "about", lang: "es", path: "/acerca-de/", label: "Acerca de",
     title: "Acerca de la herramienta de transcripción | transcriptoryt",
     description: "Conoce los modos En este dispositivo y Servidor de transcriptoryt, los formatos de descarga y los límites prácticos del reconocimiento de voz.",
