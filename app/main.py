@@ -26,11 +26,13 @@ from app.jobs import JobInput, JobManager
 from app.models import AppError
 from app import quota
 from app.ratelimit import get_client_ip, limiter
+from app.summarize import MIN_WORDS as SUMMARY_MIN_WORDS, SummaryManager
 
 
 logger = logging.getLogger(__name__)
 _T = TypeVar("_T")
 manager = JobManager()
+summaries = SummaryManager()
 LANGUAGES = (
     "auto", "en", "es", "pt", "fr", "de", "it", "hi", "af", "am", "ar", "as",
     "az", "ba", "be", "bg", "bn", "bo", "br", "bs", "ca", "cs", "cy", "da",
@@ -66,9 +68,11 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         if any(name == prefix or name.startswith(prefix + ".") for prefix in private_loggers):
             logging.getLogger(name).disabled = True
     await manager.start()
+    await summaries.start()
     try:
         yield
     finally:
+        await summaries.close()
         await manager.close()
 
 
@@ -302,12 +306,15 @@ async def configuration() -> dict[str, Any]:
         "formats": FORMATS, "combinable": COMBINABLE, "max_items": settings.max_items,
         "max_file_min": settings.max_file_min, "max_upload_mb": settings.max_upload_mb,
         "languages": LANGUAGES,
+        "summaries": summaries.enabled(), "summary_max_chars": settings.summary_max_chars,
+        "summary_min_words": SUMMARY_MIN_WORDS,
     }
 
 
 @app.get("/api/quota")
 async def get_quota(request: Request) -> dict[str, Any]:
-    return await quota.quota_view(request.state.identity)
+    identity = request.state.identity
+    return {**await quota.quota_view(identity), **await quota.summary_view(identity)}
 
 
 @app.post("/api/jobs", status_code=202)
@@ -444,6 +451,63 @@ async def browser_audio(request: Request) -> FileResponse:
 @app.delete("/api/jobs/{job_id}")
 async def cancel_job(job_id: str, request: Request) -> dict[str, bool]:
     await manager.cancel(job_id, request.state.identity)
+    return {"ok": True}
+
+
+# ---------------------------------------------------------------- summaries
+
+# One character takes at most 6 bytes in a JSON body (an escaped code unit); the slack covers the
+# other fields.
+_SUMMARY_BODY_SLACK = 4096
+
+
+async def _read_summary_body(request: Request) -> dict[str, Any]:
+    limit = settings.summary_max_chars * 6 + _SUMMARY_BODY_SLACK
+    too_long = AppError("SUMMARY_TOO_LONG", "The text is too long to summarize.",
+                        {"max_chars": settings.summary_max_chars}, http_status=413)
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > limit:
+        raise too_long
+    body = bytearray()
+    async for part in request.stream():
+        body.extend(part)
+        if len(body) > limit:
+            raise too_long
+    try:
+        fields = json.loads(body)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        raise AppError("BAD_FORMAT", "Expected a JSON body.") from None
+    if not isinstance(fields, dict) or not isinstance(fields.get("text"), str):
+        raise AppError("BAD_FORMAT", "Expected the text to summarize.")
+    return fields
+
+
+@app.post("/api/summaries", status_code=202)
+async def create_summary(request: Request) -> dict[str, Any]:
+    """Queue a summary of text the browser sends (server, on-device or opened-file transcripts)."""
+    identity = request.state.identity
+    fields = await _read_summary_body(request)
+    language = fields.get("language")
+    if not isinstance(language, str) or language.lower() not in LANGUAGES:
+        language = ""
+    language = language.lower()
+    view = await summaries.submit(identity, fields["text"], "" if language == "auto" else language)
+    view["quota"] = await quota.summary_view(identity)
+    return view
+
+
+@app.get("/api/summaries/{summary_id}")
+async def get_summary(summary_id: str, request: Request) -> dict[str, Any]:
+    identity = request.state.identity
+    view = summaries.snapshot(summary_id, identity)
+    if view["status"] not in {"queued", "running"}:
+        view["quota"] = await quota.summary_view(identity)
+    return view
+
+
+@app.delete("/api/summaries/{summary_id}")
+async def cancel_summary(summary_id: str, request: Request) -> dict[str, bool]:
+    await summaries.cancel(summary_id, request.state.identity)
     return {"ok": True}
 
 

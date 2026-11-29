@@ -604,3 +604,152 @@ async def test_browser_audio_allows_one_download_per_user(api: SimpleNamespace) 
     assert second.json()["error"]["code"] == "JOB_ACTIVE"
     release.set()
     assert (await first).status_code == 200
+
+# ---------------------------------------------------------------- summaries
+
+class _SummaryProvider:
+    name = "groq"
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, str]] = []
+
+    def estimate(self, prompt_chars: int, max_tokens: int) -> float:
+        return 10.0
+
+    def cost(self, completion: Any) -> float | None:
+        return None
+
+    async def complete(self, system: str, user: str, max_tokens: int) -> Any:
+        from app.summarize import Completion
+
+        self.calls.append((system, user))
+        return Completion("Tema: Prueba\n\nUn párrafo.\n\n- Punto uno\n- Punto dos")
+
+
+@pytest_asyncio.fixture
+async def summary_api(api: SimpleNamespace, monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[SimpleNamespace]:
+    from app import summarize
+
+    monkeypatch.setattr(summarize, "settings", api.settings)
+    provider = _SummaryProvider()
+    manager = summarize.SummaryManager(providers=lambda: [provider])
+    monkeypatch.setattr(api.main, "summaries", manager)
+    await manager.start()
+    try:
+        yield SimpleNamespace(**vars(api), provider=provider, summaries=manager)
+    finally:
+        await manager.close()
+
+
+SUMMARY_TEXT = " ".join(["Una frase de prueba con varias palabras para resumir."] * 20)
+
+
+async def summary_finished(client: httpx.AsyncClient, summary_id: str) -> dict[str, Any]:
+    for attempt in range(300):
+        response = await client.get(f"/api/summaries/{summary_id}")
+        assert response.status_code == 200, response.text
+        value = response.json()
+        if value["status"] not in {"queued", "running"}:
+            return value
+        await asyncio.sleep(0.01)
+    pytest.fail("Summary did not finish")
+
+
+@pytest.mark.asyncio
+async def test_summaries_disabled_without_providers(api: SimpleNamespace) -> None:
+    config = (await api.client.get("/api/config")).json()
+    assert config["summaries"] is False
+    assert config["summary_max_chars"] == api.settings.summary_max_chars and config["summary_min_words"] == 80
+    response = await api.client.post("/api/summaries", json={"text": SUMMARY_TEXT})
+    assert response.status_code == 503 and response.json()["error"]["code"] == "SUMMARY_DISABLED"
+    assert (await api.client.get("/api/quota")).json()["summaries_left"] == 2
+
+
+@pytest.mark.asyncio
+async def test_summary_flow_quota_and_privacy(summary_api: SimpleNamespace) -> None:
+    client = summary_api.client
+    assert (await client.get("/api/config")).json()["summaries"] is True
+    quota_view = (await client.get("/api/quota")).json()
+    assert quota_view["summaries_left"] == 2 and quota_view["summaries_limit"] == 2
+    assert "remaining_min" in quota_view
+    response = await client.post("/api/summaries", json={"text": SUMMARY_TEXT, "language": "es"})
+    assert response.status_code == 202, response.text
+    created = response.json()
+    assert created["status"] == "queued" and created["quota"]["summaries_left"] == 1
+    assert response.headers["Cache-Control"] == "no-store"
+    done = await summary_finished(client, created["summary_id"])
+    assert done["status"] == "done" and done["quota"]["summaries_left"] == 1
+    assert done["result"]["title"] == "Prueba"
+    assert done["result"]["points"] == ["Punto uno", "Punto dos"]
+    assert "Spanish" in summary_api.provider.calls[0][0]
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=summary_api.main.app), base_url="http://testserver") as stranger:
+        for method in ("GET", "DELETE"):
+            denied = await stranger.request(method, f"/api/summaries/{created['summary_id']}")
+            assert denied.status_code == 404 and denied.json()["error"]["code"] == "NOT_FOUND"
+    second = await client.post("/api/summaries", json={"text": SUMMARY_TEXT})
+    await summary_finished(client, second.json()["summary_id"])
+    third = await client.post("/api/summaries", json={"text": SUMMARY_TEXT})
+    assert third.status_code == 429 and third.json()["error"]["code"] == "SUMMARY_QUOTA_EXCEEDED"
+    assert third.json()["error"]["params"]["resets_in_s"] > 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("body", "status", "code"), [
+    (b"not json", 400, "BAD_FORMAT"),
+    (b"[1, 2]", 400, "BAD_FORMAT"),
+    (b'{"text": 5}', 400, "BAD_FORMAT"),
+    (json.dumps({"text": "muy corto"}).encode(), 400, "SUMMARY_TOO_SHORT"),
+])
+async def test_summary_request_errors_keep_quota(summary_api: SimpleNamespace, body: bytes, status: int, code: str) -> None:
+    response = await summary_api.client.post("/api/summaries", content=body, headers={"Content-Type": "application/json"})
+    assert response.status_code == status and response.json()["error"]["code"] == code
+    assert (await summary_api.client.get("/api/quota")).json()["summaries_left"] == 2
+
+
+@pytest.mark.asyncio
+async def test_summary_too_long_body_is_rejected(summary_api: SimpleNamespace, monkeypatch: pytest.MonkeyPatch) -> None:
+    limited = replace(summary_api.settings, summary_max_chars=1000)
+    from app import summarize
+
+    for module in (summary_api.main, summarize):
+        monkeypatch.setattr(module, "settings", limited)
+    over_text = await summary_api.client.post("/api/summaries", json={"text": "palabra " * 200})
+    assert over_text.status_code == 413 and over_text.json()["error"]["code"] == "SUMMARY_TOO_LONG"
+    over_body = await summary_api.client.post("/api/summaries", content=b'{"text": "' + b"a" * 10_000 + b'"}')
+    assert over_body.status_code == 413 and over_body.json()["error"]["params"] == {"max_chars": 1000}
+    assert (await summary_api.client.get("/api/quota")).json()["summaries_left"] == 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("language", "prompt"), [
+    ("auto", "the same language as the transcript"),
+    ("<script>", "the same language as the transcript"),
+    ("EN", "English"),
+])
+async def test_summary_language_is_whitelisted(summary_api: SimpleNamespace, language: str, prompt: str) -> None:
+    response = await summary_api.client.post("/api/summaries", json={"text": SUMMARY_TEXT, "language": language})
+    await summary_finished(summary_api.client, response.json()["summary_id"])
+    assert prompt in summary_api.provider.calls[-1][0]
+
+
+@pytest.mark.asyncio
+async def test_summary_cancel_while_queued_refunds(summary_api: SimpleNamespace) -> None:
+    gate = asyncio.Event()
+
+    async def slow(system: str, user: str, max_tokens: int) -> Any:
+        await gate.wait()
+        from app.summarize import Completion
+        return Completion("Tema: X\n\nP.\n\n- a")
+
+    summary_api.provider.complete = slow
+    first = await summary_api.client.post("/api/summaries", json={"text": SUMMARY_TEXT})
+    assert first.status_code == 202
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=summary_api.main.app), base_url="http://testserver") as other:
+        queued = await other.post("/api/summaries", json={"text": SUMMARY_TEXT})
+        summary_id = queued.json()["summary_id"]
+        assert queued.json()["queue_position"] == 1
+        assert (await other.delete(f"/api/summaries/{summary_id}")).json() == {"ok": True}
+        cancelled = (await other.get(f"/api/summaries/{summary_id}")).json()
+        assert cancelled["status"] == "cancelled" and cancelled["quota"]["summaries_left"] == 2
+    gate.set()
+    await summary_finished(summary_api.client, first.json()["summary_id"])
