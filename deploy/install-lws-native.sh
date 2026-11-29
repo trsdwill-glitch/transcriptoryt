@@ -3,6 +3,8 @@ set -Eeuo pipefail
 umask 022
 trap 'echo "Instalacion interrumpida en la linea $LINENO." >&2' ERR
 key_file=$1
+# Optional "ACCOUNT_ID:TOKEN" for Cloudflare Workers AI (summary fallback); empty keeps the VPS values.
+cloudflare_file=${2:-}
 domain=transcriptoryt.com
 release_hash=3dd32726ce869b418574ad31b4ed52a447072f4ef129f9e765079f0960fd54ee
 base=/opt/transcriptoryt
@@ -72,10 +74,11 @@ install -d -m 0755 "$base/config/yt-dlp"
 sed "s|/usr/local/bin/node|$tools/node|" "$release/deploy/yt-dlp.conf" > "$base/config/yt-dlp/config"
 
 # Keep quota signatures stable on retries. Only root/systemd reads this file.
-python3 - "$release" "$key_file" "$private/app.env" <<'PY'
+python3 - "$release" "$key_file" "$private/app.env" "$cloudflare_file" <<'PY'
 import os, re, secrets, sys, tempfile
 from pathlib import Path
-root, source, dest = map(Path, sys.argv[1:])
+root, source, dest = map(Path, sys.argv[1:4])
+cloudflare = Path(sys.argv[4]) if len(sys.argv) > 4 and sys.argv[4] else None
 key = source.read_text().strip()
 if not re.fullmatch(r"[A-Za-z0-9_-]+", key):
     raise SystemExit("La clave de Groq tiene un formato inesperado.")
@@ -88,6 +91,15 @@ email = re.search(r'mailto:([^"?#]+)', (root / "static/contacto/index.html").rea
 if not email or not re.fullmatch(r"[\w.+-]+@[\w.-]+", email[1]):
     raise SystemExit("Falta el correo publico de contacto.")
 values["CONTACT_EMAIL"] = email[1]
+# Cloudflare keys come from the PC's .env when present; otherwise the ones already on the VPS stay.
+account, token = old.get("CF_ACCOUNT_ID", ""), old.get("CF_API_TOKEN", "")
+sent = cloudflare.read_text().strip() if cloudflare and cloudflare.is_file() else ""
+if sent:
+    account, _, token = sent.partition(":")
+if account or token:
+    if not re.fullmatch(r"[0-9a-f]{32}", account) or not re.fullmatch(r"[A-Za-z0-9_-]{20,}", token):
+        raise SystemExit("Las claves de Cloudflare tienen un formato inesperado.")
+    values["CF_ACCOUNT_ID"], values["CF_API_TOKEN"] = account, token
 lines = []
 for line in template.splitlines():
     name = line.split("=", 1)[0]

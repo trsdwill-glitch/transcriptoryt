@@ -19,14 +19,27 @@ IP = "185.98.139.30"
 ASSET = "/assets/local-whisper-worker.js"
 
 
+def cloudflare_keys(env: dict[str, str | None]) -> bytes:
+    """"ACCOUNT_ID:TOKEN" for the summary fallback, or empty to keep the keys already on the VPS."""
+    account = (env.get("CF_ACCOUNT_ID") or "").strip()
+    token = (env.get("CF_API_TOKEN") or "").strip()
+    if not account and not token:
+        return b""
+    if not re.fullmatch(r"[0-9a-f]{32}", account) or not re.fullmatch(r"[A-Za-z0-9_-]{20,}", token):
+        raise ValueError("Revisa CF_ACCOUNT_ID y CF_API_TOKEN en el .env local.")
+    return f"{account}:{token}".encode()
+
+
 def installer_input() -> bytes:
-    key = dotenv_values(ROOT / ".env", interpolate=False).get("GROQ_API_KEY") or ""
+    env = dotenv_values(ROOT / ".env", interpolate=False)
+    key = env.get("GROQ_API_KEY") or ""
     if not re.fullmatch(r"[A-Za-z0-9_-]+", key):
         raise ValueError("Revisa GROQ_API_KEY en el .env local.")
     body = (ROOT / "deploy/install-lws-native.sh").read_text(encoding="utf-8").encode()
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode="w:gz") as archive:
-        for name, data in (("install.sh", body), ("provider-key", key.encode())):
+        for name, data in (("install.sh", body), ("provider-key", key.encode()),
+                           ("cloudflare-key", cloudflare_keys(env))):
             info = tarfile.TarInfo(name)
             info.size = len(data)
             info.mode = 0o600
@@ -48,14 +61,14 @@ def check_public() -> bool:
 
 
 def deploy(report) -> int:
-    # The credential goes to this VPS over SSH stdin. It never enters an argv or log.
+    # The credentials go to this VPS over SSH stdin. They never enter an argv or log.
     remote = """set -eu
 umask 077
 d=$(mktemp -d /root/.transcriptoryt-install.XXXXXXXX)
-trap 'rm -f -- "$d/provider-key" "$d/install.sh"; rmdir -- "$d"' EXIT
+trap 'rm -f -- "$d/provider-key" "$d/cloudflare-key" "$d/install.sh"; rmdir -- "$d"' EXIT
 base64 -d | tar -xzf - -C "$d"
 bash -n "$d/install.sh" || exit 1
-bash "$d/install.sh" "$d/provider-key" 2>&1
+bash "$d/install.sh" "$d/provider-key" "$d/cloudflare-key" 2>&1
 """
     payload = installer_input()
     print("Cuando SSH pida la clave del VPS, ingresala y pulsa Enter.", flush=True)

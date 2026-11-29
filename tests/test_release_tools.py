@@ -174,12 +174,13 @@ def test_smoke_checks_docx_and_quota_without_printing_transcript(
         if path == "/api/health":
             return httpx.Response(200, json={"ok": True})
         if path == "/api/config":
-            return httpx.Response(200, json={"formats": ["txt", "md", "docx", "srt", "vtt"]})
+            return httpx.Response(200, json={"formats": ["txt", "md", "docx", "srt", "vtt"], "summaries": True})
         if path == "/api/quota":
             quota_reads += 1
             return httpx.Response(200, headers={"cache-control": "no-store", "set-cookie": "tid=fixture; Path=/"},
                                   json={"limit_min": 30, "used_min": 0 if quota_reads == 1 else 1,
-                                        "remaining_min": 30 if quota_reads == 1 else 29, "resets_in_s": 1})
+                                        "remaining_min": 30 if quota_reads == 1 else 29, "resets_in_s": 1,
+                                        "summaries_limit": 2, "summaries_left": 2, "summaries_resets_in_s": 0})
         if path == "/api/jobs":
             assert request.method == "POST"
             return httpx.Response(202, json={"job_id": "fixture"})
@@ -240,3 +241,115 @@ def test_youtube_report_excludes_url_and_records_real_ingestion_failures(
     assert all(url not in content + output.out + output.err for url in urls)
     assert "PRIVATE" not in content + output.out + output.err
     assert not report.with_suffix(".json.tmp").exists()
+
+
+# ---------------------------------------------------------------- Cloudflare keys on the VPS
+
+ACCOUNT = "0123456789abcdef0123456789abcdef"
+TOKEN = "tok_" + "x" * 30
+
+
+def run_env_builder(tmp_path: Path, sent: str | None, old: str | None) -> tuple[int, dict[str, str], str]:
+    import re
+    import subprocess
+
+    script = (Path(__file__).resolve().parents[1] / "deploy/install-lws-native.sh").read_text(encoding="utf-8")
+    code = re.search(r"<<'PY'\n(.*?)\nPY\n", script, re.S)[1]
+    release = tmp_path / "release"
+    (release / "deploy").mkdir(parents=True)
+    (release / "static/contacto").mkdir(parents=True)
+    (release / "deploy/.env.example").write_text(
+        "GROQ_API_KEY=\nCF_ACCOUNT_ID=\nCF_API_TOKEN=\nSECRET_KEY=\nHASH_SALT=\nDATA_DIR=/data\nDOMAIN=\nCONTACT_EMAIL=\n")
+    (release / "static/contacto/index.html").write_text('<a href="mailto:ops@example.com">x</a>')
+    key = tmp_path / "provider-key"
+    key.write_text("gsk_test")
+    dest = tmp_path / "app.env"
+    if old is not None:
+        dest.write_text(old)
+    args = [sys.executable, "-", str(release), str(key), str(dest)]
+    if sent is not None:
+        cloudflare = tmp_path / "cloudflare-key"
+        cloudflare.write_text(sent)
+        args.append(str(cloudflare))
+    result = subprocess.run(args, input=code, capture_output=True, text=True)
+    values = dict(line.split("=", 1) for line in dest.read_text().splitlines() if "=" in line) if dest.exists() else {}
+    return result.returncode, values, result.stdout + result.stderr
+
+
+def test_installer_writes_sent_cloudflare_keys(tmp_path: Path) -> None:
+    status, values, _ = run_env_builder(tmp_path, f"{ACCOUNT}:{TOKEN}", None)
+    assert status == 0
+    assert values["CF_ACCOUNT_ID"] == ACCOUNT and values["CF_API_TOKEN"] == TOKEN
+    assert values["GROQ_API_KEY"] == "gsk_test" and values["SECRET_KEY"]
+
+
+@pytest.mark.parametrize("sent", [None, ""])
+def test_installer_keeps_cloudflare_keys_already_on_the_vps(tmp_path: Path, sent: str | None) -> None:
+    old = f"SECRET_KEY=keep\nHASH_SALT=salt\nCF_ACCOUNT_ID={ACCOUNT}\nCF_API_TOKEN={TOKEN}\n"
+    status, values, _ = run_env_builder(tmp_path, sent, old)
+    assert status == 0
+    assert values["CF_ACCOUNT_ID"] == ACCOUNT and values["CF_API_TOKEN"] == TOKEN
+    assert values["SECRET_KEY"] == "keep" and values["HASH_SALT"] == "salt"
+
+
+def test_installer_without_cloudflare_keys_leaves_them_empty(tmp_path: Path) -> None:
+    status, values, _ = run_env_builder(tmp_path, "", None)
+    assert status == 0 and values["CF_ACCOUNT_ID"] == "" and values["CF_API_TOKEN"] == ""
+
+
+def test_installer_rejects_malformed_cloudflare_keys_without_echoing_them(tmp_path: Path) -> None:
+    status, values, output = run_env_builder(tmp_path, "not-an-account:short", None)
+    assert status != 0 and values == {}
+    assert "short" not in output and "Cloudflare" in output
+
+
+def test_publisher_sends_cloudflare_keys_only_when_valid() -> None:
+    from scripts import publish_lws
+
+    assert publish_lws.cloudflare_keys({}) == b""
+    assert publish_lws.cloudflare_keys({"CF_ACCOUNT_ID": ACCOUNT, "CF_API_TOKEN": TOKEN}) == f"{ACCOUNT}:{TOKEN}".encode()
+    for env in ({"CF_ACCOUNT_ID": ACCOUNT}, {"CF_ACCOUNT_ID": "x", "CF_API_TOKEN": TOKEN},
+                {"CF_ACCOUNT_ID": ACCOUNT, "CF_API_TOKEN": "has space in it and more"}):
+        with pytest.raises(ValueError):
+            publish_lws.cloudflare_keys(env)
+
+
+@pytest.mark.parametrize("outcome", ["done", "error"])
+def test_smoke_summary_reports_without_printing_text(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], outcome: str,
+) -> None:
+    posted = {}
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if path == "/api/health":
+            return httpx.Response(200, json={"ok": True})
+        if path == "/api/config":
+            return httpx.Response(200, json={"formats": ["txt", "md", "docx", "srt", "vtt"], "summaries": True})
+        if path == "/api/quota":
+            return httpx.Response(200, headers={"cache-control": "no-store", "set-cookie": "tid=fixture; Path=/"},
+                                  json={"limit_min": 30, "used_min": 0, "remaining_min": 30, "resets_in_s": 0,
+                                        "summaries_limit": 2, "summaries_left": 2, "summaries_resets_in_s": 0})
+        if path == "/api/summaries":
+            posted.update(json.loads(request.content))
+            return httpx.Response(202, json={"summary_id": "fixture", "status": "queued"})
+        if path == "/api/summaries/fixture":
+            if outcome == "error":
+                return httpx.Response(200, json={"status": "error", "error": {"code": "SUMMARY_UNAVAILABLE"}})
+            return httpx.Response(200, json={"status": "done", "quota": {"summaries_left": 1}, "result": {
+                "title": "PRIVATE TITLE", "paragraph": "PRIVATE", "points": ["a", "b", "c"], "provider": "groq"}})
+        return httpx.Response(200, content=b"fixture public asset")
+
+    original_client = httpx.Client
+    monkeypatch.setattr(smoke_server.httpx, "Client",
+                        lambda **kwargs: original_client(**kwargs, transport=httpx.MockTransport(respond)))
+    if outcome == "done":
+        smoke_server.check("http://testserver", summary=True)
+    else:
+        with pytest.raises(RuntimeError, match="SUMMARY_UNAVAILABLE"):
+            smoke_server.check("http://testserver", summary=True)
+    output = capsys.readouterr().out
+    assert posted["language"] == "es" and len(posted["text"].split()) >= 80
+    assert "OK summaries available=True" in output
+    assert ("OK real summary; provider=groq; points=3; summaries_left=1" in output) == (outcome == "done")
+    assert "PRIVATE" not in output
