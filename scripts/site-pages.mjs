@@ -22,6 +22,13 @@ export const pages = [
     intro: "Convierte video a texto gratis a partir de un archivo o un enlace directo al medio. Descarga las palabras de la grabación como documento editable, como PDF o como subtítulos para tu video.",
   },
   {
+    key: "whatsapp", lang: "es", path: "/audio-de-whatsapp-a-texto/", label: "WhatsApp a texto",
+    title: "Transcribir audio de WhatsApp a texto gratis | transcriptoryt",
+    description: "Pasa audios y notas de voz de WhatsApp a texto gratis y sin registro, sin reenviarlos a un bot. Descarga el texto en Word, PDF o TXT, también desde el PC.",
+    heading: "Transcribir audios de WhatsApp a texto",
+    intro: "Guarda la nota de voz como archivo y ábrela aquí para leerla, corregirla y descargarla en Word, PDF o TXT. Sin cuenta y sin reenviar el audio a un bot.",
+  },
+  {
     key: "about", lang: "es", path: "/acerca-de/", label: "Acerca de",
     title: "Acerca de la herramienta de transcripción | transcriptoryt",
     description: "Conoce los modos En este dispositivo y Servidor de transcriptoryt, los formatos de descarga y los límites prácticos del reconocimiento de voz.",

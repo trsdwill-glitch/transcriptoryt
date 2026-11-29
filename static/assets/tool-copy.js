@@ -341,6 +341,13 @@ const pageCopy = {
     es: { toolTitle: "Transcribir un video", sourceLabel: "Enlace del video" },
     en: { toolTitle: "Transcribe a video", sourceLabel: "Video link" },
   },
+  whatsapp: {
+    es: {
+      toolTitle: "Transcribir un audio de WhatsApp",
+      uploadPrompt: "Arrastra aquí la nota de voz (.opus u .ogg)",
+      localFileLabel: "O elige la nota de voz (.opus u .ogg)",
+    },
+  },
 };
 
 function toolCopy(kind, locale) {

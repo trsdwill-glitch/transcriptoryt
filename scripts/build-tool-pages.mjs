@@ -13,7 +13,9 @@ const root = fileURLToPath(new URL("../static/", import.meta.url));
 const source = async name => (await readFile(new URL(name, import.meta.url), "utf8")).replaceAll("\r\n", "\n");
 const shell = await source("./page.html");
 const form = await source("./tool-page.html");
-const tools = ["audio", "youtube", "video"];
+const tools = ["audio", "youtube", "video", "whatsapp"];
+// The header shows the main tools only, so it still fits on phones; every tool is in the footer.
+const headerTools = ["audio", "youtube", "video"];
 const date = new Date().toISOString().slice(0, 10);
 const image = site + "/assets/social-card.png";
 // The operator already named on the about, contact, privacy and terms pages.
@@ -42,7 +44,8 @@ function fill(template, fields) {
 
 function anchor(target, page) {
   const spanishTool = page.lang === "en" && target.lang === "es";
-  const label = spanishTool ? { youtube: "YouTube to text (Spanish)", video: "Video to text (Spanish)" }[target.key] : target.label;
+  const label = spanishTool ? { youtube: "YouTube to text (Spanish)", video: "Video to text (Spanish)",
+    whatsapp: "WhatsApp audio to text (Spanish)" }[target.key] : target.label;
   const current = target.path === page.path ? ' aria-current="page"' : "";
   const language = spanishTool ? ' hreflang="es"' : "";
   return `<a href="${target.path}"${language}${current}>${label}</a>`;
@@ -156,7 +159,7 @@ async function render(page) {
     toolScripts: tool ? `<script src="${asset("tool-copy.js")}" defer></script>\n  <script src="${asset("app.js")}" defer></script>` : "",
     styleHref: asset("style.css"), transcriberHref: asset("transcriber.css"),
     skip: es ? "Saltar al contenido" : "Skip to content", navLabel: es ? "Navegación principal" : "Main navigation",
-    primary: navigation([...tools, "about"]), footer: navigation([...tools, "about", "contact", "privacy", "terms"]) +
+    primary: navigation([...headerTools, "about"]), footer: navigation([...tools, "about", "contact", "privacy", "terms"]) +
       `\n<a href="${repository}" rel="noopener">${es ? "Código fuente" : "Source code"}</a>`,
     footerLabel: es ? "Pie de página" : "Footer", mainClass: tool ? "dashboard" : "prose",
     languages: `<div class="locale-switch" role="group" aria-label="${es ? "Idioma" : "Language"}">${switcher}</div>`,

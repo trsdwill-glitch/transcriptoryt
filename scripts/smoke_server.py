@@ -24,7 +24,7 @@ def check(base_url: str, public_audio: bool = False, audio_file: Path | None = N
         raise ValueError("Use an http(s) base URL without credentials.")
     with httpx.Client(base_url=base_url.rstrip("/"), timeout=30, trust_env=False) as client:
         for path in ("/", "/privacidad/", "/terminos/", "/acerca-de/", "/contacto/",
-                     "/youtube-a-texto/", "/video-a-texto/", "/en/",
+                     "/youtube-a-texto/", "/video-a-texto/", "/audio-de-whatsapp-a-texto/", "/en/",
                      "/robots.txt", "/sitemap.xml", "/assets/fonts/InterVariable.ttf",
                      "/assets/formats.mjs", "/assets/editor.mjs",
                      "/assets/vendor/transformers.min.js",
