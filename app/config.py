@@ -38,6 +38,15 @@ class Settings:
     rate_limit_per_min: int = 60
     jobs_per_hour_per_ip: int = 10
     log_level: str = "INFO"
+    # Transcript summaries (Groq first, Cloudflare Workers AI as fallback), within free-plan limits.
+    summary_enabled: bool = True
+    groq_summary_model: str = "openai/gpt-oss-120b"
+    cf_summary_model: str = "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    summary_daily: int = 2
+    summary_max_chars: int = 120_000
+    groq_summary_tokens_day: int = 180_000
+    groq_summary_tpm: int = 7_500
+    cf_summary_neurons_day: int = 9_000
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -79,6 +88,7 @@ class Settings:
             "ip_quota_multiplier", "max_file_min", "max_items", "max_upload_mb",
             "max_download_mb", "result_ttl_s", "chunk_seconds", "max_concurrent_jobs",
             "job_timeout_s", "provider_concurrency", "rate_limit_per_min", "jobs_per_hour_per_ip",
+            "summary_daily", "summary_max_chars", "groq_summary_tpm",
         ):
             if getattr(self, name) <= 0:
                 raise ValueError(f"{name.upper()} must be positive")
@@ -86,6 +96,9 @@ class Settings:
             value = getattr(self, name)
             if not math.isfinite(value) or value < 0:
                 raise ValueError(f"{name.upper()} must be finite and non-negative")
+        for name in ("groq_summary_tokens_day", "cf_summary_neurons_day"):
+            if getattr(self, name) < 0:
+                raise ValueError(f"{name.upper()} must be non-negative")
         if not self.data_dir.strip():
             raise ValueError("DATA_DIR must not be empty")
         if self.log_level.upper() not in {"CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG", "NOTSET"}:

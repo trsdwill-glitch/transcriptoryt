@@ -111,6 +111,12 @@ def _with_database(operation: Callable[[sqlite3.Connection], _T]) -> _T:
                 "fingerprint_hash TEXT NOT NULL, ip_hash TEXT NOT NULL, ts REAL NOT NULL, "
                 "seconds REAL NOT NULL, refunded REAL NOT NULL DEFAULT 0);"
                 "CREATE INDEX IF NOT EXISTS reservations_job ON reservations(job_id, cookie_hash);"
+                "CREATE TABLE IF NOT EXISTS summary_usage ("
+                "key_hash TEXT NOT NULL, ts REAL NOT NULL, summary_id TEXT NOT NULL);"
+                "CREATE INDEX IF NOT EXISTS summary_usage_key_ts ON summary_usage(key_hash, ts);"
+                "CREATE TABLE IF NOT EXISTS summary_budget ("
+                "day TEXT NOT NULL, provider TEXT NOT NULL, units REAL NOT NULL, "
+                "PRIMARY KEY(day, provider));"
             )
             return operation(connection)
         finally:
@@ -288,6 +294,138 @@ async def refund_budget(usd: float, *, day: str | None = None) -> None:
     await asyncio.to_thread(_with_database, write)
 
 
+# ---------------------------------------------------------------- summaries
+
+def _summary_balance(connection: sqlite3.Connection, identity: Identity, now: float) -> tuple[int, int]:
+    """(summaries left, seconds until one more is available) over the rolling 24-hour window."""
+    keys = identity.key_hashes
+    rows = connection.execute(
+        "SELECT key_hash, ts FROM summary_usage WHERE key_hash IN (?, ?, ?) AND ts > ?",
+        (*keys, now - _WINDOW_S),
+    ).fetchall()
+    limit = settings.summary_daily
+    limits = dict(zip(keys, (limit, limit, limit * settings.ip_quota_multiplier)))
+    used: dict[str, list[float]] = {key: [] for key in keys}
+    for key_hash, timestamp in rows:
+        used[key_hash].append(float(timestamp))
+    left = max(0, min([limit] + [limits[key] - len(used[key]) for key in keys]))
+    resets = 0
+    if left == 0:
+        # A blocked key frees a slot when its oldest counted use leaves the window.
+        waits = []
+        for key in keys:
+            if len(used[key]) >= limits[key]:
+                ordered = sorted(used[key])
+                waits.append(ordered[len(ordered) - limits[key]] + _WINDOW_S - now)
+        resets = max(0, math.ceil(max(waits))) if waits else 0
+    return left, resets
+
+
+async def summary_view(identity: Identity) -> dict:
+    def read(connection: sqlite3.Connection) -> dict:
+        left, resets = _summary_balance(connection, identity, time.time())
+        return {"summaries_limit": settings.summary_daily, "summaries_left": left,
+                "summaries_resets_in_s": resets}
+
+    return await asyncio.to_thread(_with_database, read)
+
+
+async def reserve_summary(identity: Identity, summary_id: str) -> None:
+    def write(connection: sqlite3.Connection) -> None:
+        connection.execute("BEGIN IMMEDIATE")
+        try:
+            now = time.time()
+            left, resets = _summary_balance(connection, identity, now)
+            if left < 1:
+                raise AppError(
+                    "SUMMARY_QUOTA_EXCEEDED", "Your daily summary quota is exhausted.",
+                    {"limit": settings.summary_daily, "resets_in_s": resets}, http_status=429,
+                )
+            connection.executemany(
+                "INSERT INTO summary_usage(key_hash, ts, summary_id) VALUES (?, ?, ?)",
+                [(key, now, summary_id) for key in identity.key_hashes],
+            )
+            connection.execute("COMMIT")
+        except BaseException:
+            connection.execute("ROLLBACK")
+            raise
+
+    await asyncio.to_thread(_with_database, write)
+
+
+async def refund_summary(summary_id: str) -> None:
+    """Give a summary back. Ids are random and server-made, so the id alone selects its rows, even
+    if the person's IP or fingerprint changed since the reservation."""
+    def write(connection: sqlite3.Connection) -> None:
+        connection.execute("DELETE FROM summary_usage WHERE summary_id = ?", (summary_id,))
+
+    await asyncio.to_thread(_with_database, write)
+
+
+def provider_cap(provider: str) -> float:
+    caps = {"groq": settings.groq_summary_tokens_day, "cloudflare": settings.cf_summary_neurons_day}
+    return float(caps.get(provider, 0))
+
+
+async def reserve_provider(provider: str, units: float, *, day: str | None = None) -> bool:
+    """Reserve part of a provider's daily free allowance; False (nothing reserved) past the cap."""
+    amount = _amount(units)
+    target_day = date.fromisoformat(day or budget_day()).isoformat()
+    cap = provider_cap(provider)
+
+    def write(connection: sqlite3.Connection) -> bool:
+        connection.execute("BEGIN IMMEDIATE")
+        try:
+            row = connection.execute(
+                "SELECT units FROM summary_budget WHERE day = ? AND provider = ?",
+                (target_day, provider),
+            ).fetchone()
+            used = float(row[0]) if row else 0.0
+            if used + amount - cap > _EPSILON:
+                connection.execute("ROLLBACK")
+                return False
+            connection.execute(
+                "INSERT INTO summary_budget(day, provider, units) VALUES (?, ?, ?) "
+                "ON CONFLICT(day, provider) DO UPDATE SET units = excluded.units",
+                (target_day, provider, used + amount),
+            )
+            connection.execute("COMMIT")
+            return True
+        except BaseException:
+            connection.execute("ROLLBACK")
+            raise
+
+    return await asyncio.to_thread(_with_database, write)
+
+
+async def adjust_provider(provider: str, delta: float, *, day: str | None = None) -> None:
+    """Correct a reservation with the real usage (delta may be negative; never below zero)."""
+    if not math.isfinite(delta) or delta == 0:
+        return
+    target_day = date.fromisoformat(day or budget_day()).isoformat()
+
+    def write(connection: sqlite3.Connection) -> None:
+        connection.execute(
+            "INSERT INTO summary_budget(day, provider, units) VALUES (?, ?, MAX(0, ?)) "
+            "ON CONFLICT(day, provider) DO UPDATE SET units = MAX(0, units + ?)",
+            (target_day, provider, delta, delta),
+        )
+
+    await asyncio.to_thread(_with_database, write)
+
+
+async def provider_used(provider: str, *, day: str | None = None) -> float:
+    target_day = date.fromisoformat(day or budget_day()).isoformat()
+
+    def read(connection: sqlite3.Connection) -> float:
+        row = connection.execute(
+            "SELECT units FROM summary_budget WHERE day = ? AND provider = ?", (target_day, provider)
+        ).fetchone()
+        return float(row[0]) if row else 0.0
+
+    return await asyncio.to_thread(_with_database, read)
+
+
 async def purge() -> None:
     def write(connection: sqlite3.Connection) -> None:
         cutoff = time.time() - _RETENTION_S
@@ -297,6 +435,8 @@ async def purge() -> None:
             connection.execute("DELETE FROM usage WHERE ts < ?", (cutoff,))
             connection.execute("DELETE FROM reservations WHERE ts < ?", (cutoff,))
             connection.execute("DELETE FROM budget WHERE day < ?", (old_day,))
+            connection.execute("DELETE FROM summary_usage WHERE ts < ?", (cutoff,))
+            connection.execute("DELETE FROM summary_budget WHERE day < ?", (old_day,))
             connection.execute("COMMIT")
         except BaseException:
             connection.execute("ROLLBACK")
