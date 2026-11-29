@@ -16,7 +16,7 @@ LANGUAGE_PAIRS = {
     "/terminos/": "/en/terms/",
 }
 PAGES = {*LANGUAGE_PAIRS, *LANGUAGE_PAIRS.values(), "/youtube-a-texto/", "/video-a-texto/", "/audio-de-whatsapp-a-texto/",
-         "/generar-subtitulos/"}
+         "/generar-subtitulos/", "/transcribir-entrevistas/"}
 LEGACY = {
     **{path.removeprefix("/en").rstrip("/") + ".html": path
        for path in LANGUAGE_PAIRS.values() if path != "/en/"},

@@ -355,6 +355,12 @@ const pageCopy = {
       sourceLabel: "Enlace del video",
     },
   },
+  interviews: {
+    es: {
+      toolTitle: "Transcribir una entrevista",
+      uploadPrompt: "Arrastra aquí la grabación de la entrevista",
+    },
+  },
 };
 
 function toolCopy(kind, locale) {

@@ -36,6 +36,13 @@ export const pages = [
     intro: "Sube tu video o pega un enlace de YouTube y descarga los subtítulos en SRT o VTT, listos para YouTube, CapCut o Premiere. También puedes abrir un SRT que ya tengas para corregirlo o convertirlo.",
   },
   {
+    key: "interviews", lang: "es", path: "/transcribir-entrevistas/", label: "Transcribir entrevistas",
+    title: "Transcribir entrevistas de audio a texto gratis | transcriptoryt",
+    description: "Transcribe entrevistas gratis y sin registro, con la opción de no subir el audio. Normas de transcripción, un ejemplo y descarga en Word con marcas de tiempo.",
+    heading: "Transcribir entrevistas de audio a texto",
+    intro: "Transcribe la grabación de una entrevista para tu tesis, tu nota o tu investigación. Si el contenido es sensible, el audio puede quedarse en tu computadora. Abajo tienes normas y un ejemplo de transcripción.",
+  },
+  {
     key: "about", lang: "es", path: "/acerca-de/", label: "Acerca de",
     title: "Acerca de la herramienta de transcripción | transcriptoryt",
     description: "Conoce los modos En este dispositivo y Servidor de transcriptoryt, los formatos de descarga y los límites prácticos del reconocimiento de voz.",

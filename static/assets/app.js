@@ -489,6 +489,11 @@ function setModel(job, transcripts, { format, untimed = false } = {}) {
   const pageFormat = pageKind === "subtitles" && !subtitleFormats.has(chosen.format) ? "srt" : chosen.format;
   job.exportFormat = format ?? pageFormat;
   job.exportMarks = untimed ? "none" : chosen.marks;
+  // Interviews start as a Word document with a mark every minute, until the user picks something else.
+  if (pageKind === "interviews" && !preferences.export && !format) {
+    job.exportFormat = "docx";
+    job.exportMarks = untimed ? "none" : "60";
+  }
   job.exportOutput = chosen.output;
   job.exportSubtitles = subtitlePreferences();
   job.exportKey = undefined;

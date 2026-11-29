@@ -13,7 +13,7 @@ const root = fileURLToPath(new URL("../static/", import.meta.url));
 const source = async name => (await readFile(new URL(name, import.meta.url), "utf8")).replaceAll("\r\n", "\n");
 const shell = await source("./page.html");
 const form = await source("./tool-page.html");
-const tools = ["audio", "youtube", "video", "whatsapp", "subtitles"];
+const tools = ["audio", "youtube", "video", "whatsapp", "subtitles", "interviews"];
 // The header shows the main tools only, so it still fits on phones; every tool is in the footer.
 const headerTools = ["audio", "youtube", "video"];
 const date = new Date().toISOString().slice(0, 10);
@@ -45,7 +45,8 @@ function fill(template, fields) {
 function anchor(target, page) {
   const spanishTool = page.lang === "en" && target.lang === "es";
   const label = spanishTool ? { youtube: "YouTube to text (Spanish)", video: "Video to text (Spanish)",
-    whatsapp: "WhatsApp audio to text (Spanish)", subtitles: "Subtitle generator (Spanish)" }[target.key] : target.label;
+    whatsapp: "WhatsApp audio to text (Spanish)", subtitles: "Subtitle generator (Spanish)",
+    interviews: "Interview transcription (Spanish)" }[target.key] : target.label;
   const current = target.path === page.path ? ' aria-current="page"' : "";
   const language = spanishTool ? ' hreflang="es"' : "";
   return `<a href="${target.path}"${language}${current}>${label}</a>`;

@@ -200,3 +200,8 @@
 @media (max-width: 47.5rem) {
   .subtitle-open { margin-inline: 1.25rem; }
 }
+/* Sample transcript on the interviews page */
+.transcript-example { margin: 1rem 0 1.25rem; padding: 0.9rem 1.1rem; border-inline-start: 3px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--subtle); }
+.transcript-example p { margin: 0 0 0.45rem; line-height: 1.6; }
+.transcript-example p:last-child { margin-bottom: 0; }
+.transcript-example b { font-variant-numeric: tabular-nums; }
