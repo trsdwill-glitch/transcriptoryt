@@ -43,7 +43,7 @@ Las condiciones salen de páginas de terceros que a veces se contradicen. Confir
 | Directorio | Coste | Enlace | Decisión | Estado |
 |---|---|---|---|---|
 | AlternativeTo | Gratis | Nofollow (comprobado en la ficha) | Publicada: https://alternativeto.net/software/transcriptoryt/ . Se publicó sin alternativas. El 2026-11-26 se sugirieron 6 (Otter.ai, TurboScribe, HappyScribe, Transkriptor, Notta, Descript), pendientes de moderación | Publicado 2026-11-26 |
-| SaaSHub | Gratis | Según plan | Hecho | Enviado y verificado |
+| SaaSHub | Gratis | Dofollow en el botón superior «Visit website» (comprobado 2026-11-28); nofollow en el del pie y en GitHub | Publicada: https://www.saashub.com/transcriptoryt | Aprobado 2026-11-28 |
 | Uneed | Su revisión automática dejó el producto **fuera de la cola gratuita** (probablemente porque la categoría de transcripción está saturada). Solo quedan Fast-track (19,99 USD; fecha en unos 14 días, dofollow con una puntuación de 10 votos o más) o fecha elegida (39,99 USD; dofollow garantizado) | Dofollow | Ficha completa guardada como borrador (cuenta creada el 2026-11-25): textos, Open Source, etiquetas Audio/Transcription/Open Source, categoría Business, redes. Falta decidir si se paga | Borrador |
 | Fazier | Gratis con tres requisitos: dejar 3 comentarios útiles en otros productos, insignia visible en la web y DR mayor que 0 (Ahrefs). Plan Lite: 29 USD | Dofollow | Cuenta creada el 2026-11-25. Insignia «launched» en el pie de todas las páginas (`scripts/page.html`), publicada el 2026-11-26. El DR es 0, así que se espera a tener DR > 0 para enviar y dejar los 3 comentarios | En espera de DR |
 | Turbo0 | Gratis solo con **DR de Ahrefs mayor que 10** y enlace de vuelta obligatorio (revisión en unas 2 semanas). Basic: 29,90 USD (49,90 sin oferta), sin esos requisitos | Dofollow (3 enlaces) | Revisado el 2026-11-26: con DR 0 no cumple. Reintentar con DR > 10 | En espera de DR |
@@ -70,6 +70,30 @@ Fuente: prueba de rel en fichas reales de letslaunch.today (agosto de 2026). **R
 | Open Launch / TinyLaunch | Plataformas de lanzamiento | Open Launch: cola gratis llena hasta 2027; dofollow solo si top 3 del día o con insignia. TinyLaunch: dofollow solo para el top 3. Premium 12/39 USD (enlace pagado: no) | Descartado por ahora |
 
 Descartados por pedir insignia o enlace recíproco en el plan gratuito: StartupBase, Twelve Tools, ScrollLaunch, TheSaaSDir.
+
+### Tercera tanda: lista de SaaSHub Submit (filtrada el 2026-11-28)
+
+Fuente: https://www.saashub.com/submit/list (110 sitios; DS = media de Moz DA y Ahrefs DR). Ya hechos o descartados antes: AlternativeTo, Uneed, BetaList, TAAFT, TopAI.tools, Futurepedia, Dang.ai, Aixploria, Twelve Tools, Startup Stash, Future Tools, OpenAlternative. Product Hunt, Indie Hackers, Hacker News (Show HN) y r/SideProject se guardan para el lanzamiento (nofollow, valen por tráfico). Fuera: comparadores B2B (G2, Capterra, GetApp, TrustRadius, GoodFirms, SoftwareSuggest, Crozdesk, SelectHub, SaaSworthy, spotSaaS, TechImply), herramientas para desarrolladores (Stackshare, DevHunt) y nichos ajenos.
+
+Candidatos por revisar (coste, rel del enlace y requisitos), en este orden:
+
+| Sitio | DS | Por qué |
+|---|---|---|
+| SourceForge | 92 | Proyectos open source; importa el repo de GitHub |
+| Alternative.me | 55 | Alternativas a software, como AlternativeTo |
+| StartupRanking | 70 | Ficha de startup gratis |
+| Siteefy | 63 | Directorio de herramientas y SaaS |
+| Nick Launches | 57 | Se anuncia con «get a backlink» |
+| AppAgg | 54 | Agregador de aplicaciones |
+| Toolify | 52 | Directorio grande de IA (comprobar si es de pago) |
+| Startup Fame | 49 | Directorio de startups |
+| SideProjectors | 48 | Escaparate de proyectos |
+| Supertools | 48 | IA curada |
+| PeerPush | 46 | Directorio comunitario |
+| aitools.fyi | 37 | Directorio de IA |
+| Productivity Directory | 23 | Categoría exacta (productividad) |
+
+Se envían desde la pestaña Submit de la ficha (requiere iniciar sesión en SaaSHub), donde además se marca el progreso.
 
 ## Fichas pendientes de Fase 2
 
