@@ -13,7 +13,11 @@ const root = fileURLToPath(new URL("../static/", import.meta.url));
 const source = async name => (await readFile(new URL(name, import.meta.url), "utf8")).replaceAll("\r\n", "\n");
 const shell = await source("./page.html");
 const form = await source("./tool-page.html");
-const tools = ["audio", "youtube", "video", "whatsapp", "subtitles", "interviews"];
+// A tool page is a page with a heading. Each language has its own tools: the English section is
+// written for the US market, not translated, so a tool may exist in one language only and pages
+// never link to the other language's tools.
+const isTool = page => page.heading !== undefined;
+const toolsOf = lang => pages.filter(p => p.lang === lang && isTool(p)).map(p => p.key);
 // The header shows the main tools only, so it still fits on phones; every tool is in the footer.
 const headerTools = ["audio", "youtube", "video"];
 const date = new Date().toISOString().slice(0, 10);
@@ -43,13 +47,8 @@ function fill(template, fields) {
 }
 
 function anchor(target, page) {
-  const spanishTool = page.lang === "en" && target.lang === "es";
-  const label = spanishTool ? { youtube: "YouTube to text (Spanish)", video: "Video to text (Spanish)",
-    whatsapp: "WhatsApp audio to text (Spanish)", subtitles: "Subtitle generator (Spanish)",
-    interviews: "Interview transcription (Spanish)" }[target.key] : target.label;
   const current = target.path === page.path ? ' aria-current="page"' : "";
-  const language = spanishTool ? ' hreflang="es"' : "";
-  return `<a href="${target.path}"${language}${current}>${label}</a>`;
+  return `<a href="${target.path}"${current}>${target.label}</a>`;
 }
 
 // Public limit text comes from the production profile, the same file install-lws-native.sh
@@ -89,7 +88,7 @@ function schema(page, trail) {
         "https://bsky.app/profile/transcriptoryt.com", repository],
       founder: { "@type": "Person", "@id": site + "/#founder", name: founder.name, sameAs: [founder.linkedin] } });
   }
-  if (tools.includes(page.key)) {
+  if (isTool(page)) {
     graph.push({ "@type": "WebApplication", name: `transcriptoryt: ${page.label}`, url: site + page.path, inLanguage: page.lang,
       applicationCategory: "UtilitiesApplication", operatingSystem: "Any",
       offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
@@ -127,13 +126,14 @@ function seoHead(page, equivalents, trail) {
 
 async function render(page) {
   const es = page.lang === "es";
-  const tool = tools.includes(page.key);
+  const tool = !page.error && isTool(page);
+  const tools = toolsOf(page.lang);
   const home = find("audio", page.lang).path;
   const equivalents = pages.filter(p => p.key === page.key);
   const trail = page.path === home || page.error ? [] : [
     { name: es ? "Inicio" : "Home", path: home }, { name: page.label, path: page.path },
   ];
-  const navigation = keys => keys.map(key => anchor(find(key, page.lang) ?? find(key, "es"), page)).join("\n");
+  const navigation = keys => keys.filter(key => find(key, page.lang)).map(key => anchor(find(key, page.lang), page)).join("\n");
   const breadcrumb = trail.length ? `<nav class="breadcrumb" aria-label="${es ? "Ruta de navegación" : "Breadcrumb"}"><ol><li><a href="${home}">${trail[0].name}</a></li><li aria-current="page">${page.label}</li></ol></nav>` : "";
   let body;
   if (page.error) {
@@ -144,8 +144,8 @@ async function render(page) {
       { limits: escape(limitText(page.lang)), quota: escape(quotaText[page.lang]) });
     if (tool) {
       const otherPages = tools.filter(key => key !== page.key);
-      const related = `<h2>${es ? "Otras herramientas" : "Other tools"}</h2><ul>${otherPages.map(key =>
-        `<li>${anchor(find(key, "es"), page)}</li>`).join("")}</ul>`;
+      const related = otherPages.length ? `<h2>${es ? "Otras herramientas" : "Other tools"}</h2><ul>${otherPages.map(key =>
+        `<li>${anchor(find(key, page.lang), page)}</li>`).join("")}</ul>` : "";
       body = `<div class="hero"><h1>${escape(page.heading)}</h1><p>${escape(page.intro)}</p></div>\n${toolForm(page)}\n<article class="prose guide">${body}\n${related}</article>`;
     }
   }
