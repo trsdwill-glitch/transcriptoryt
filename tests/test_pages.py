@@ -144,7 +144,7 @@ async def test_pages_have_unique_metadata_and_language(client: httpx.AsyncClient
 async def test_hreflang_is_reciprocal_only_between_equivalents(client: httpx.AsyncClient) -> None:
     pages = await load_pages(client)
     for es, en in PAIRS.items():
-        expected = {"es": SITE + es, "en": SITE + en, "x-default": SITE + es}
+        expected = {"es": SITE + es, "en": SITE + en, "x-default": SITE + en}
         assert pages[es].alternates == expected
         assert pages[en].alternates == expected
         assert {"es": es, "en": en} == {lang: urlsplit(link).path for lang, link in expected.items() if lang != "x-default"}

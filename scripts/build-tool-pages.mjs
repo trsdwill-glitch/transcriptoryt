@@ -111,7 +111,7 @@ function seoHead(page, equivalents, trail) {
   const canonical = site + page.path;
   const tags = [`<link rel="canonical" href="${canonical}">`];
   if (equivalents.length === 2) {
-    for (const other of [...equivalents, { lang: "x-default", path: find(page.key, "es").path }]) {
+    for (const other of [...equivalents, { lang: "x-default", path: find(page.key, "en").path }]) {
       tags.push(`<link rel="alternate" hreflang="${other.lang}" href="${site}${other.path}">`);
     }
   }
