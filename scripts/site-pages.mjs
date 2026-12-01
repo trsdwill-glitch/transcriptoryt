@@ -64,10 +64,10 @@ export const pages = [
   },
   {
     key: "audio", lang: "en", path: "/en/", label: "Audio to text",
-    title: "Free audio to text transcription, no sign-up | transcriptoryt",
-    description: "Transcribe audio, video and YouTube links to text for free, without an account. Edit the transcript and download Word, PDF, TXT or SRT subtitles.",
-    heading: "Free audio to text transcription, no sign-up",
-    intro: "Upload an audio or video file, or paste a YouTube link, then edit the transcript and download it in the format you need. No account, no subscription.",
+    title: "Transcribe Audio to Text Free, No Sign-Up | transcriptoryt",
+    description: "Free audio to text in your browser: MP3, M4A, WAV or video, up to 2 hours per file. Edit the transcript, then download Word, PDF, TXT or SRT. No account.",
+    heading: "Transcribe Audio to Text Free, No Sign-Up",
+    intro: "Open an MP3, M4A, WAV or video file, or paste a YouTube link, and get the transcript in your browser. Fix any mistakes, then download it as Word, PDF, TXT or subtitles. No account and no paid plan.",
   },
   {
     key: "about", lang: "en", path: "/en/about/", label: "About",

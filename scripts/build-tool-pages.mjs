@@ -139,9 +139,11 @@ async function render(page) {
   if (page.error) {
     body = '<h1>Página no encontrada</h1><p>La dirección que abriste no existe. Puedes volver a <a href="/">Audio a texto</a> o visitar la <a href="/en/" hreflang="en">portada en inglés</a>.</p>';
   } else {
-    // {{limits}} and {{quota}} keep FAQ answers identical to the tool's own limit text.
+    // {{limits}} and {{quota}} keep FAQ answers identical to the tool's own limit text;
+    // {{maxMin}}, {{maxMb}}, {{maxItems}} and {{quotaMin}} put single numbers from the same profile in a sentence.
     body = fill(await source(`./content/${page.lang}-${page.key}.html`),
-      { limits: escape(limitText(page.lang)), quota: escape(quotaText[page.lang]) });
+      { limits: escape(limitText(page.lang)), quota: escape(quotaText[page.lang]),
+        ...Object.fromEntries(Object.entries(limits).map(([key, value]) => [key, String(value)])) });
     if (tool) {
       const otherPages = tools.filter(key => key !== page.key);
       const related = otherPages.length ? `<h2>${es ? "Otras herramientas" : "Other tools"}</h2><ul>${otherPages.map(key =>

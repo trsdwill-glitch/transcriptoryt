@@ -693,6 +693,17 @@ a:hover { text-decoration-thickness: 0.1em; }
 .prose li + li { margin-top: 0.6rem; }
 .prose { overflow-wrap: anywhere; }
 
+.table-wrap { margin-block: 1rem; overflow-x: auto; }
+.prose table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; overflow-wrap: normal; }
+.prose :where(th, td) { padding: 0.55rem 0.7rem; border-bottom: 1px solid var(--line); text-align: start; vertical-align: top; }
+@media (max-width: 34rem) {
+  .prose table { font-size: 0.8125rem; }
+  .prose :where(th, td) { padding: 0.5rem 0.35rem; }
+}
+.prose thead th { font-weight: 700; }
+.prose tbody th { font-weight: 650; }
+.prose td { color: var(--muted); }
+
 .site-footer {
   margin-top: clamp(2.75rem, 7vw, 4rem);
   padding: 0.75rem 0;
