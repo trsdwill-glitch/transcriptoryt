@@ -17,11 +17,11 @@ import pytest_asyncio
 
 SITE = "https://transcriptoryt.com"
 PAIRS = {"/": "/en/", "/acerca-de/": "/en/about/", "/contacto/": "/en/contact/",
-         "/privacidad/": "/en/privacy/", "/terminos/": "/en/terms/"}
-SPANISH_ONLY = ("/youtube-a-texto/", "/video-a-texto/", "/audio-de-whatsapp-a-texto/", "/generar-subtitulos/",
+         "/privacidad/": "/en/privacy/", "/terminos/": "/en/terms/", "/youtube-a-texto/": "/en/youtube-transcript/"}
+SPANISH_ONLY = ("/video-a-texto/", "/audio-de-whatsapp-a-texto/", "/generar-subtitulos/",
                 "/transcribir-entrevistas/")
 TOOLS = ("/", "/youtube-a-texto/", "/video-a-texto/", "/audio-de-whatsapp-a-texto/", "/generar-subtitulos/",
-         "/transcribir-entrevistas/", "/en/")
+         "/transcribir-entrevistas/", "/en/", "/en/youtube-transcript/")
 
 
 class Page(HTMLParser):
@@ -241,7 +241,8 @@ async def test_tool_pages_do_not_repeat_each_other(client: httpx.AsyncClient) ->
     ("/audio-de-whatsapp-a-texto", "/audio-de-whatsapp-a-texto/"), ("/generar-subtitulos", "/generar-subtitulos/"),
     ("/transcribir-entrevistas", "/transcribir-entrevistas/"),
     ("/acerca-de", "/acerca-de/"), ("/?lang=en", "/en/"), ("/en/privacy/?lang=es", "/privacidad/"),
-    ("/transcribir-video-de-youtube-a-texto/", "/youtube-a-texto/"), ("/en/youtube-to-text/", "/youtube-a-texto/"),
+    ("/transcribir-video-de-youtube-a-texto/", "/youtube-a-texto/"), ("/en/youtube-to-text/", "/en/youtube-transcript/"),
+    ("/en/youtube-transcript", "/en/youtube-transcript/"), ("/youtube-a-texto/?lang=en", "/en/youtube-transcript/"),
 ])
 async def test_legacy_and_variant_urls_redirect_once(client: httpx.AsyncClient, source: str, target: str) -> None:
     response = await client.get(source)

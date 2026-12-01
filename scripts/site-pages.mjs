@@ -70,6 +70,13 @@ export const pages = [
     intro: "Open an MP3, M4A, WAV or video file, or paste a YouTube link, and get the transcript in your browser. Fix any mistakes, then download it as Word, PDF, TXT or subtitles. No account and no paid plan.",
   },
   {
+    key: "youtube", lang: "en", path: "/en/youtube-transcript/", label: "YouTube transcript",
+    title: "Free YouTube Transcript Generator, No Captions | transcriptoryt",
+    description: "Paste a YouTube link and get the transcript even if the video has no captions. Edit it, then download TXT, Word, PDF or SRT with timestamps. Free, no account.",
+    heading: "YouTube Transcript Generator: Free, No Captions Needed",
+    intro: "Paste a YouTube link to turn the video’s speech into text, even when it has no captions. Fix any mistakes, then download the transcript as TXT, Word, PDF or subtitles. No account needed.",
+  },
+  {
     key: "about", lang: "en", path: "/en/about/", label: "About",
     title: "About the transcription tool | transcriptoryt",
     description: "Learn how transcriptoryt turns speech into downloadable text with on-device Whisper and a hosted server transcription option.",

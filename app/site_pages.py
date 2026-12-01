@@ -14,14 +14,16 @@ LANGUAGE_PAIRS = {
     "/contacto/": "/en/contact/",
     "/privacidad/": "/en/privacy/",
     "/terminos/": "/en/terms/",
+    "/youtube-a-texto/": "/en/youtube-transcript/",
 }
-PAGES = {*LANGUAGE_PAIRS, *LANGUAGE_PAIRS.values(), "/youtube-a-texto/", "/video-a-texto/", "/audio-de-whatsapp-a-texto/",
+# Pages in one language only. The English section is written for its own market, not translated.
+PAGES = {*LANGUAGE_PAIRS, *LANGUAGE_PAIRS.values(), "/video-a-texto/", "/audio-de-whatsapp-a-texto/",
          "/generar-subtitulos/", "/transcribir-entrevistas/"}
 LEGACY = {
-    **{path.removeprefix("/en").rstrip("/") + ".html": path
-       for path in LANGUAGE_PAIRS.values() if path != "/en/"},
+    # The old single-file English pages: /about.html, /contact.html, /privacy.html, /terms.html.
+    **{f"/{name}.html": f"/en/{name}/" for name in ("about", "contact", "privacy", "terms")},
     "/transcribir-video-de-youtube-a-texto": "/youtube-a-texto/",
-    "/en/youtube-to-text": "/youtube-a-texto/",
+    "/en/youtube-to-text": "/en/youtube-transcript/",
 }
 
 
