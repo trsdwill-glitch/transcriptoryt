@@ -77,6 +77,13 @@ export const pages = [
     intro: "Paste a YouTube link to turn the video’s speech into text, even when it has no captions. Fix any mistakes, then download the transcript as TXT, Word, PDF or subtitles. No account needed.",
   },
   {
+    key: "video", lang: "en", path: "/en/video-to-text/", label: "Video to text",
+    title: "Video to Text: Free Video Transcription Online | transcriptoryt",
+    description: "Upload an MP4, MOV or Zoom recording and get the transcript. Up to 2 hours and 500 MB per video. Edit it, then download Word, PDF, TXT or SRT. No account.",
+    heading: "Transcribe Video to Text Free: MP4, MOV and Zoom",
+    intro: "Upload a video file and get everything said in it as text: an MP4 from your phone, a Zoom or Teams recording, a lecture or an interview. Fix the result, then download Word, PDF, TXT or SRT. No account needed.",
+  },
+  {
     key: "recordings", lang: "en", path: "/en/voice-recording-to-text/", label: "Voice recording to text",
     title: "Voice Recording Transcription, Free & Online | transcriptoryt",
     description: "Turn voice memos and recordings from your iPhone, Android or voice recorder into text. Up to 2 hours per file. Edit, then download Word, PDF or TXT. Free.",

@@ -1,0 +1,86 @@
+<section>
+<h2>How to transcribe a video to text</h2>
+      <ol class="steps">
+        <li><strong>Upload the video file</strong><p>Drop an MP4, MOV or other video in the box above, or paste a direct link to a video file. Up to {{maxItems}} videos can go in the same job.</p></li>
+        <li><strong>Let the server pull out the sound</strong><p>Press Transcribe. Only the audio track is used, so the picture never matters. The page shows the progress while it works.</p></li>
+        <li><strong>Correct it and export</strong><p>Skim the result, fix any name that came out wrong, and export Word, PDF, TXT, or SRT if the words are going back on screen as captions.</p></li>
+      </ol>
+      <p class="why-note"><strong>Got a YouTube link instead of a file?</strong> <span>The <a href="/en/youtube-transcript/">YouTube transcript generator</a> takes the link directly, with no download on your side.</span></p>
+    </section>
+    <section>
+<h2>Video files it accepts, and the {{maxMb}} MB limit</h2>
+      <p>MP4, MOV, M4V, MKV, WebM, AVI and WMV all work, as long as the video has a sound track someone speaks on. Each file can be up to {{maxMin}} minutes long and {{maxMb}} MB in size. For converting an MP4 to text, nothing needs to change: upload the file you already have.</p>
+      <p>With video, size is usually the limit you hit first, because picture quality takes up far more space than sound. These are rough figures for an iPhone filming in its default High Efficiency format:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Recording quality</th><th scope="col">Size per minute</th><th scope="col">Fits in {{maxMb}} MB</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">1080p, 30 fps</th><td>About 60 MB</td><td>About 8 minutes</td></tr>
+            <tr><th scope="row">1080p, 60 fps</th><td>About 90 MB</td><td>About 5 minutes</td></tr>
+            <tr><th scope="row">4K, 30 fps</th><td>About 170 MB</td><td>About 3 minutes</td></tr>
+            <tr><th scope="row">4K, 60 fps</th><td>About 400 MB</td><td>About 1 minute</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Meeting recordings are far lighter. Zoom, Teams and Meet compress hard, so an hour-long call often fits well within the limit.</p>
+    </section>
+    <section>
+<h2>Too big? Upload just the audio</h2>
+      <p>The transcript only needs the sound, and an audio track is a small fraction of the video’s size. Exporting it takes a minute:</p>
+      <ul>
+        <li><strong>Mac:</strong> open the video in QuickTime Player, then choose File › Export As › Audio Only. You get an M4A file.</li>
+        <li><strong>Windows:</strong> in the free VLC player, choose Media › Convert / Save, add the video, press Convert and pick the “Audio - MP3” profile.</li>
+        <li><strong>Zoom:</strong> a local recording already includes an audio-only M4A next to the MP4, so there is nothing to convert.</li>
+      </ul>
+      <p>There is a second benefit. Video files can only be transcribed in Server mode, but an audio file also works in On this device, where nothing is uploaded. Exporting the sound is how to keep a confidential video on your own computer.</p>
+    </section>
+    <section>
+<h2>Zoom, Teams and Google Meet recordings</h2>
+      <p>This tool does not join meetings; it works from the recording once the call is over. Where to find it:</p>
+      <ul>
+        <li><strong>Zoom, recorded to your computer:</strong> the Zoom folder inside Documents, one folder per meeting. Local recording works on free Zoom accounts, while Zoom’s own transcripts need a paid plan.</li>
+        <li><strong>Zoom cloud recordings:</strong> sign in to the Zoom web portal, open Recordings and download the file.</li>
+        <li><strong>Microsoft Teams:</strong> recordings land in OneDrive, or in SharePoint for channel meetings. Download the MP4 from there.</li>
+        <li><strong>Google Meet:</strong> the organizer’s Google Drive keeps them in a folder called Meet Recordings.</li>
+      </ul>
+      <p>For minutes, press Summarize after transcribing to get the main points, then check decisions and figures against the recording. The transcript does not label speakers, so add names where they matter.</p>
+    </section>
+    <section>
+<h2>Phone videos, lectures and screen recordings</h2>
+      <p><strong>From an iPhone or Android phone:</strong> open this page in the browser, tap “Choose files” and pick the clip from your photos or files. Long clips run into the size limit quickly, so for anything over a few minutes, transfer the video to a computer and export the audio.</p>
+      <p><strong>Recorded lectures and tutorials:</strong> a mark every minute turns the transcript into an index for the video. Find the topic in the text, note the minute and skip straight to it.</p>
+      <p><strong>Screen recordings:</strong> only spoken words are transcribed. If the microphone was off, or the video has music and no voice, the result will be empty. Text shown on slides or on screen is not read either.</p>
+    </section>
+    <section>
+<h2>From transcript to captions</h2>
+      <p>Export SRT or VTT to put the words back on the video in YouTube, CapCut, Premiere or DaVinci Resolve. Before downloading you can set the characters per line, one or two lines per caption and the longest time a caption stays up, and shift every timestamp if the final edit starts with an intro the recording did not have. The tool warns you when a caption goes by too fast to read comfortably.</p>
+      <p>This tool gives you the caption file; it does not burn captions into the picture. Your video editor or YouTube Studio handles that step.</p>
+    </section>
+    <section>
+<h2>Video editors vs. a transcription tool</h2>
+      <p>CapCut, Clipchamp and VEED transcribe inside their editors, which is handy when you are cutting the video anyway. If what you need is the words themselves, such as a document to read, quotes to pull or minutes to share, an editor adds steps: an account, a project, a timeline and an export. Here the video goes in and a text file comes out.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col"></th><th scope="col">Video editor</th><th scope="col">transcriptoryt</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Account needed</th><td>Usually</td><td>No</td></tr>
+            <tr><th scope="row">Several videos at once</th><td>One project at a time</td><td>Up to {{maxItems}} per job, as one file or a ZIP</td></tr>
+            <tr><th scope="row">Word or PDF transcript</th><td>Rarely</td><td>Yes, with timestamps</td></tr>
+            <tr><th scope="row">Captions burned into the video</th><td>Yes</td><td>No, SRT or VTT file only</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section>
+<h2>Frequently asked questions</h2>
+      <div class="faq-list">
+        <h3>Is video transcription free here?</h3><p>Yes. There is no paid tier. Videos are transcribed on our server, which has a daily allowance per person.</p>
+        <h3>Do I need to create an account?</h3><p>No. Upload, transcribe and download without signing up or giving an email address.</p>
+        <h3>How large and how long can a video be?</h3><p>{{limits}} {{quota}}</p>
+        <h3>Can I transcribe several videos at once?</h3><p>Yes, up to {{maxItems}} in one job. At download time, choose one combined document or separate files, which arrive together in a ZIP.</p>
+        <h3>Does it work with TikTok, Instagram or Vimeo links?</h3><p>No. Links work for YouTube and for direct links to a video file. For other sites, download the video you are allowed to use and upload the file.</p>
+        <h3>Can it add subtitles to my video?</h3><p>It creates the SRT or VTT file with the timing. Adding that file to the video happens in your editor or on the platform where you publish.</p>
+        <h3>Will it transcribe a video recorded on my iPhone?</h3><p>Yes, if it is within {{maxMb}} MB. For longer clips, export the audio on a computer first; the audio file is much smaller.</p>
+        <h3>Can I keep the video private?</h3><p>Video files go through our server, which deletes them when the job ends. To process nothing outside your computer, export the audio and use On this device.</p>
+      </div>
+    </section>

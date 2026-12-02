@@ -399,7 +399,7 @@ const pageCopy = {
   },
   video: {
     es: { toolTitle: "Transcribir un video", sourceLabel: "Enlace del video" },
-    en: { toolTitle: "Transcribe a video", sourceLabel: "Video link" },
+    en: { toolTitle: "Transcribe a video", sourceLabel: "Video link", uploadPrompt: "Drop your video here (MP4, MOV, MKV…)" },
   },
   whatsapp: {
     es: {

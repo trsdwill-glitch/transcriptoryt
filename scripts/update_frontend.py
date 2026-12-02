@@ -23,7 +23,7 @@ FILES = (
     "index.html", "en/index.html", "youtube-a-texto/index.html", "video-a-texto/index.html",
     "audio-de-whatsapp-a-texto/index.html", "generar-subtitulos/index.html",
     "transcribir-entrevistas/index.html", "en/youtube-transcript/index.html",
-    "en/voice-recording-to-text/index.html",
+    "en/voice-recording-to-text/index.html", "en/video-to-text/index.html",
     "acerca-de/index.html", "contacto/index.html", "privacidad/index.html", "terminos/index.html",
     "en/about/index.html", "en/contact/index.html", "en/privacy/index.html", "en/terms/index.html",
     "sitemap.xml", "robots.txt", "404.html", "assets/social-card.png",
