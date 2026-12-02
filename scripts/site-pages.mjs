@@ -77,6 +77,13 @@ export const pages = [
     intro: "Paste a YouTube link to turn the video’s speech into text, even when it has no captions. Fix any mistakes, then download the transcript as TXT, Word, PDF or subtitles. No account needed.",
   },
   {
+    key: "recordings", lang: "en", path: "/en/voice-recording-to-text/", label: "Voice recording to text",
+    title: "Voice Recording Transcription, Free & Online | transcriptoryt",
+    description: "Turn voice memos and recordings from your iPhone, Android or voice recorder into text. Up to 2 hours per file. Edit, then download Word, PDF or TXT. Free.",
+    heading: "Transcribe Voice Recordings to Text, Free",
+    intro: "Open a voice memo or any recording from your phone, a handheld recorder or your computer, and turn it into text you can edit. Save it as Word, PDF or TXT. No app to install and no account.",
+  },
+  {
     key: "about", lang: "en", path: "/en/about/", label: "About",
     title: "About the transcription tool | transcriptoryt",
     description: "Learn how transcriptoryt turns speech into downloadable text with on-device Whisper and a hosted server transcription option.",

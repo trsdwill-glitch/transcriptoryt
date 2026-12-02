@@ -154,7 +154,8 @@ async function render(page) {
   const switcher = equivalents.length === 2 ? equivalents.map(other => {
     const current = page === other ? ' aria-current="page"' : "";
     return `<a lang="${other.lang}" hreflang="${other.lang}" href="${other.path}" aria-label="${other.lang === "es" ? "Español" : "English"}"${current}>${other.lang.toUpperCase()}</a>`;
-  }).join("") : '<a href="/en/" hreflang="en" aria-label="Inicio en inglés">EN · Inicio</a>';
+  }).join("") : page.lang === "es" ? '<a href="/en/" hreflang="en" aria-label="Inicio en inglés">EN · Inicio</a>'
+    : '<a href="/" lang="es" hreflang="es" aria-label="Spanish home page">ES · Inicio</a>';
   return fill(shell, {
     lang: page.lang, title: escape(page.title), description: escape(page.description), home,
     toolAttribute: tool ? ` data-tool="${page.key}"` : "",

@@ -20,8 +20,9 @@ PAIRS = {"/": "/en/", "/acerca-de/": "/en/about/", "/contacto/": "/en/contact/",
          "/privacidad/": "/en/privacy/", "/terminos/": "/en/terms/", "/youtube-a-texto/": "/en/youtube-transcript/"}
 SPANISH_ONLY = ("/video-a-texto/", "/audio-de-whatsapp-a-texto/", "/generar-subtitulos/",
                 "/transcribir-entrevistas/")
+ENGLISH_ONLY = ("/en/voice-recording-to-text/",)
 TOOLS = ("/", "/youtube-a-texto/", "/video-a-texto/", "/audio-de-whatsapp-a-texto/", "/generar-subtitulos/",
-         "/transcribir-entrevistas/", "/en/", "/en/youtube-transcript/")
+         "/transcribir-entrevistas/", "/en/", "/en/youtube-transcript/", "/en/voice-recording-to-text/")
 
 
 class Page(HTMLParser):
@@ -116,7 +117,7 @@ async def load_pages(client: httpx.AsyncClient) -> dict[str, Page]:
         page.feed(response.text)
         assert page.canonical == url
         pages[path] = page
-    assert set(pages) == {*PAIRS, *PAIRS.values(), *SPANISH_ONLY}
+    assert set(pages) == {*PAIRS, *PAIRS.values(), *SPANISH_ONLY, *ENGLISH_ONLY}
     return pages
 
 
@@ -150,7 +151,7 @@ async def test_hreflang_is_reciprocal_only_between_equivalents(client: httpx.Asy
         assert {"es": es, "en": en} == {lang: urlsplit(link).path for lang, link in expected.items() if lang != "x-default"}
         for path, other in ((es, en), (en, es)):
             assert other in pages[path].links, f"{path} must link to its translation"
-    for path in SPANISH_ONLY:
+    for path in (*SPANISH_ONLY, *ENGLISH_ONLY):
         assert pages[path].alternates == {}
 
 
@@ -243,6 +244,7 @@ async def test_tool_pages_do_not_repeat_each_other(client: httpx.AsyncClient) ->
     ("/acerca-de", "/acerca-de/"), ("/?lang=en", "/en/"), ("/en/privacy/?lang=es", "/privacidad/"),
     ("/transcribir-video-de-youtube-a-texto/", "/youtube-a-texto/"), ("/en/youtube-to-text/", "/en/youtube-transcript/"),
     ("/en/youtube-transcript", "/en/youtube-transcript/"), ("/youtube-a-texto/?lang=en", "/en/youtube-transcript/"),
+    ("/en/voice-recording-to-text", "/en/voice-recording-to-text/"),
 ])
 async def test_legacy_and_variant_urls_redirect_once(client: httpx.AsyncClient, source: str, target: str) -> None:
     response = await client.get(source)

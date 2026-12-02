@@ -18,7 +18,7 @@ LANGUAGE_PAIRS = {
 }
 # Pages in one language only. The English section is written for its own market, not translated.
 PAGES = {*LANGUAGE_PAIRS, *LANGUAGE_PAIRS.values(), "/video-a-texto/", "/audio-de-whatsapp-a-texto/",
-         "/generar-subtitulos/", "/transcribir-entrevistas/"}
+         "/generar-subtitulos/", "/transcribir-entrevistas/", "/en/voice-recording-to-text/"}
 LEGACY = {
     # The old single-file English pages: /about.html, /contact.html, /privacy.html, /terms.html.
     **{f"/{name}.html": f"/en/{name}/" for name in ("about", "contact", "privacy", "terms")},

@@ -415,6 +415,13 @@ const pageCopy = {
       sourceLabel: "Enlace del video",
     },
   },
+  recordings: {
+    en: {
+      toolTitle: "Transcribe a voice recording",
+      uploadPrompt: "Drop your voice recording here (M4A, MP3, WAV…)",
+      localFileLabel: "Or choose your voice recording",
+    },
+  },
   interviews: {
     es: {
       toolTitle: "Transcribir una entrevista",
