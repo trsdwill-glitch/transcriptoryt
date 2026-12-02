@@ -414,6 +414,11 @@ const pageCopy = {
       uploadPrompt: "Arrastra aquí tu video o audio",
       sourceLabel: "Enlace del video",
     },
+    en: {
+      toolTitle: "Generate subtitles",
+      uploadPrompt: "Drop your video or audio here",
+      sourceLabel: "Video link",
+    },
   },
   recordings: {
     en: {
@@ -426,6 +431,10 @@ const pageCopy = {
     es: {
       toolTitle: "Transcribir una entrevista",
       uploadPrompt: "Arrastra aquí la grabación de la entrevista",
+    },
+    en: {
+      toolTitle: "Transcribe an interview",
+      uploadPrompt: "Drop your interview recording here",
     },
   },
 };

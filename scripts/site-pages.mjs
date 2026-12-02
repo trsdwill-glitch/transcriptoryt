@@ -91,6 +91,20 @@ export const pages = [
     intro: "Open a voice memo or any recording from your phone, a handheld recorder or your computer, and turn it into text you can edit. Save it as Word, PDF or TXT. No app to install and no account.",
   },
   {
+    key: "interviews", lang: "en", path: "/en/interview-transcription/", label: "Interview transcription",
+    title: "Free Interview Transcription for Research | transcriptoryt",
+    description: "Transcribe research and qualitative interviews free, with the option to keep the audio on your computer. Conventions, an example and Word with timestamps.",
+    heading: "Interview Transcription for Research, Free and Private",
+    intro: "Transcribe interviews for a dissertation, a qualitative study, an oral history or a story. For sensitive recordings, the audio can stay on your computer. Below are conventions, an example transcript and tips for analysis.",
+  },
+  {
+    key: "subtitles", lang: "en", path: "/en/subtitle-generator/", label: "Subtitle generator",
+    title: "Free Subtitle Generator: SRT and VTT Captions | transcriptoryt",
+    description: "Generate subtitles for your video free: download SRT or VTT with no watermark or account, set line length and timing, then upload to YouTube or an editor.",
+    heading: "Subtitle Generator: Free SRT and VTT Captions Online",
+    intro: "Upload a video or audio file, or paste a YouTube link, and download captions as SRT or VTT, ready for YouTube, Premiere or your own site. You can also open an SRT you already have to fix or convert it.",
+  },
+  {
     key: "about", lang: "en", path: "/en/about/", label: "About",
     title: "About the transcription tool | transcriptoryt",
     description: "Learn how transcriptoryt turns speech into downloadable text with on-device Whisper and a hosted server transcription option.",
