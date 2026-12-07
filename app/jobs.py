@@ -240,7 +240,11 @@ class JobManager:
     @staticmethod
     def _state(job: Job, status: str) -> None:
         job.status = status
-        logger.info("job=%s state=%s", job.job_id[:8], status)
+        if status in ("error", "cancelled") and job.error is not None:
+            # Only the fixed error code: never the message parameters or anything the user sent.
+            logger.info("job=%s state=%s code=%s", job.job_id[:8], status, job.error["code"])
+        else:
+            logger.info("job=%s state=%s", job.job_id[:8], status)
 
     @staticmethod
     def _duration(value: float) -> float:
@@ -432,17 +436,17 @@ class JobManager:
                     self._queue.remove(job.job_id)
                     await self._pipeline(job)
         except asyncio.CancelledError:
-            self._state(job, "cancelled")
             job.error = _error(AppError("CANCELLED", "The job was cancelled."))
+            self._state(job, "cancelled")
         except TimeoutError:
-            self._state(job, "error")
             job.error = _error(AppError("TIMEOUT", "The job took too long.", http_status=408))
+            self._state(job, "error")
         except AppError as error:
-            self._state(job, "error")
             job.error = _error(error)
-        except Exception:
             self._state(job, "error")
+        except Exception:
             job.error = _error(AppError("INTERNAL", "The job could not be completed.", http_status=500))
+            self._state(job, "error")
         finally:
             # Run cleanup separately so repeated cancellation cannot interrupt it.
             cleanup = asyncio.create_task(self._finish(job))
