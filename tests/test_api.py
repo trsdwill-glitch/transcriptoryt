@@ -5,6 +5,7 @@ from contextlib import closing
 from dataclasses import replace
 import io
 import json
+import logging
 from pathlib import Path
 import sys
 from types import ModuleType, SimpleNamespace
@@ -753,3 +754,14 @@ async def test_summary_cancel_while_queued_refunds(summary_api: SimpleNamespace)
         assert cancelled["status"] == "cancelled" and cancelled["quota"]["summaries_left"] == 2
     gate.set()
     await summary_finished(summary_api.client, first.json()["summary_id"])
+
+
+@pytest.mark.asyncio
+async def test_failed_job_logs_only_its_error_code(api: SimpleNamespace, caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.INFO, logger="app.jobs")
+    api.control.duration = api.settings.max_file_min * 60 + 1
+    response = await submit(api.client, ["https://example.com/private-name.mp3"])
+    result = await finished(api.client, response.json()["job_id"])
+    assert result["status"] == "error" and result["error"]["code"] == "TOO_LONG"
+    assert f"job={response.json()['job_id'][:8]} state=error code=TOO_LONG" in caplog.text
+    assert "private-name" not in caplog.text

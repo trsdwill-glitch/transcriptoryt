@@ -60,7 +60,16 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     ):
         raise RuntimeError("SECRET_KEY and HASH_SALT must be configured for production or a trusted proxy.")
     await _io(ensure_dirs)
-    logging.getLogger("app").setLevel(settings.log_level)
+    app_logger = logging.getLogger("app")
+    app_logger.setLevel(settings.log_level)
+    # Uvicorn configures only its own loggers and the root logger has no handler, so without this
+    # Python's last-resort handler drops everything below WARNING (summary_done, transcribed...).
+    # Propagation stays on: tests read these records through the root logger.
+    if not any(getattr(handler, "_transcriptoryt", False) for handler in app_logger.handlers):
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter("%(levelname)s %(name)s: %(message)s"))
+        handler._transcriptoryt = True  # type: ignore[attr-defined]
+        app_logger.addHandler(handler)
     private_loggers = ("uvicorn.access", "httpx", "httpcore", "python_multipart", "multipart")
     for name in private_loggers:
         logging.getLogger(name).setLevel(logging.CRITICAL + 1)

@@ -285,6 +285,23 @@ async def test_missing_page_is_a_real_404(client: httpx.AsyncClient) -> None:
         assert "/" in page.links and "/youtube-a-texto/" in page.links
 
 
+COUNTER = ('<script data-goatcounter="https://transcriptoryt.goatcounter.com/count" async '
+           'src="https://gc.zgo.at/count.js"></script>')
+
+
+@pytest.mark.asyncio
+async def test_every_page_counts_visits_once_by_path(client: httpx.AsyncClient) -> None:
+    # Owner decision of 2026-12-07: cookieless GoatCounter, counting the path without query parameters.
+    pages = await load_pages(client)
+    for path in [*pages, "/no-existe/"]:
+        html = (await client.get(path)).text
+        assert html.count(COUNTER) == 1, path
+        assert html.count("window.goatcounter = { path: () => location.pathname };") == 1, path
+        assert html.index("window.goatcounter") < html.index(COUNTER), path
+    for path in ("/privacidad/", "/en/privacy/"):
+        assert "GoatCounter" in (await client.get(path)).text
+
+
 ROOT = Path(__file__).resolve().parents[1]
 # Owner decision of 2026-11-24: per user over 24 h and per file.
 EXPECTED_LIMITS = {"MAX_ITEMS": 5, "MAX_UPLOAD_MB": 500, "MAX_DOWNLOAD_MB": 500,

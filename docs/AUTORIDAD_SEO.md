@@ -95,6 +95,15 @@ Candidatos por revisar (coste, rel del enlace y requisitos), en este orden:
 
 Se envían desde la pestaña Submit de la ficha (requiere iniciar sesión en SaaSHub), donde además se marca el progreso.
 
+**Revisión del 2026-12-06 (cuatro candidatos de la tercera tanda):**
+
+| Sitio | Coste | Enlace | Decisión |
+|---|---|---|---|
+| SourceForge | Gratis (cuenta + «Import from GitHub») | Nofollow (probado en una ficha real: el sitio y los enlaces externos llevan `rel=nofollow`) | Vale por visibilidad en su directorio open source, no por SEO. Requiere cuenta y crea un proyecto espejo del repo; decide Thiago |
+| Alternative.me | Gratis, requiere cuenta con correo | No comprobado (sin ficha de muestra) | Sitio antiguo (destaca LimeWire y ExtraTorrent), sin fecha de actualización visible. Baja prioridad |
+| StartupRanking | Gratis («Create it for free») | No comprobado: Cloudflare bloquea la lectura automática; no se elude | Pendiente de revisar a mano por Thiago |
+| Siteefy | Efectivamente de pago: publicar gratis exige 300 puntos o 39 USD | No comprobado | Descartado (no se paga por enlaces) |
+
 ## Fichas pendientes de Fase 2
 
 Todas en inglés y con los textos del kit. Logo `docs/marca/logo-512.png`, capturas de `docs/marca/capturas/`.
