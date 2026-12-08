@@ -299,6 +299,18 @@
       <p>The same steps turn an audio file into captions, so an MP3 to SRT or an MP4 to SRT conversion is just a matter of uploading the file.</p>
     </section>
     <section>
+<h2>What an SRT file looks like</h2>
+      <p>An SRT file is plain text. Each caption is a block of three parts: a number, the start and end time, and the text. A blank line separates one caption from the next. Times use hours, minutes, seconds and milliseconds, with a comma before the milliseconds.</p>
+      <div class="transcript-example">
+        <p>1<br>00:00:01,000 --&gt; 00:00:04,200<br>Welcome back. Today we’re fixing<br>a leaky kitchen faucet.</p>
+        <p>2<br>00:00:04,600 --&gt; 00:00:07,900<br>You only need two tools for this.</p>
+      </div>
+      <p>A VTT file looks almost the same: it starts with a line that says WEBVTT, and the milliseconds come after a period instead of a comma (00:00:01.000).</p>
+      <h3>Making an SRT file by hand in Notepad or TextEdit</h3>
+      <p>For a few captions you can write the file yourself. On Windows, open Notepad, type the blocks as above and choose Save As, with the name video.srt, “All files” as the type and UTF-8 as the encoding. On a Mac, open TextEdit, choose Format &gt; Make Plain Text first, type the blocks and save with the .srt ending (if macOS asks, keep .srt instead of .txt).</p>
+      <p>Writing times by hand gets slow past a minute of video, and one wrong comma can make a platform reject the file. For anything longer, upload the video or audio above: the tool writes the numbers and times for you, and you only check the words.</p>
+    </section>
+    <section>
 <h2>Caption length for each platform</h2>
       <ul>
         <li><strong>YouTube and other landscape video:</strong> 42 characters per line and two lines per caption, the common standard for streaming and broadcast.</li>
@@ -345,6 +357,8 @@
       <div class="faq-list">
         <h3>Can I download the video with the subtitles burned in?</h3><p>No. The tool produces the caption file, not a new video. To burn captions into the picture, import the SRT into Premiere Pro, DaVinci Resolve or CapCut on desktop and export the video from there.</p>
         <h3>How much video can I caption?</h3><p>Up to 5 items per job, with a maximum of 500 MB and 120 minutes per file. In Server mode, each user can transcribe up to 120 minutes of audio in a rolling 24-hour period. Video files are captioned in Server mode. On this device handles audio files and YouTube links with no daily allowance.</p>
+        <h3>Can I turn a script or text I already have into an SRT?</h3><p>Not directly. The tool makes captions from the audio and does not line up text you paste in. If you have a script, transcribe the video and then use the editor to correct the captions so they match your wording; the timing comes from the speech and stays in place. For a handful of lines, you can also write the SRT by hand as shown above.</p>
+        <h3>Is there a Chrome extension or an app?</h3><p>No. It is a web page that works in any modern browser on a computer or phone, with nothing to install.</p>
         <h3>Can I make an SRT from an MP3 or a podcast?</h3><p>Yes. Upload the audio file and download SRT or VTT. Podcasters use this for the video version of an episode or for audiograms.</p>
         <h3>Does it caption videos in other languages, or translate them?</h3><p>Captions come out in the language spoken in the video, and many languages are recognized. Translation into another language is not available.</p>
         <h3>My captions appear before or after the voice. What do I do?</h3><p>That happens when the final video has an intro or a cut that was not in the file you captioned. Enter the difference in “Shift timing (seconds)”: positive to delay, negative to show them earlier. Already downloaded? Open the SRT and adjust it without transcribing again.</p>
