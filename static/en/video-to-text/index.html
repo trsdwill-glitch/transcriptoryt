@@ -58,7 +58,7 @@
   </div></header>
   <main id="main" tabindex="-1" class="container dashboard">
     <nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="/en/">Home</a></li><li aria-current="page">Video to text</li></ol></nav>
-    <div class="hero"><h1>Transcribe Video to Text Free: MP4, MOV and Zoom</h1><p>Upload a video file and get everything said in it as text: an MP4 from your phone, a Zoom or Teams recording, a lecture or an interview. Fix the result, then download Word, PDF, TXT or SRT. No account needed.</p></div>
+    <div class="hero"><h1>Transcribe Video to Text Free: MP4, MOV and Zoom</h1><p>Upload a video file and get everything said in it as text: an MP4 from your phone, a Zoom or Teams recording, a lecture or an interview. Fix the result, then download Word, PDF, TXT or SRT. No account needed. For a confidential video, export just the audio and transcribe it on your own computer, with nothing uploaded.</p></div>
 <section class="tool-card" aria-labelledby="tool-heading">
       <div class="tool-top">
         <h2 class="sr-only" id="tool-heading" data-i18n="toolTitle">Transcribe a video</h2>
@@ -290,10 +290,11 @@
         <li><strong>Let the server pull out the sound</strong><p>Press Transcribe. Only the audio track is used, so the picture never matters. The page shows the progress while it works.</p></li>
         <li><strong>Correct it and export</strong><p>Skim the result, fix any name that came out wrong, and export Word, PDF, TXT, or SRT if the words are going back on screen as captions.</p></li>
       </ol>
+      <p class="why-note"><strong>Video you can’t upload?</strong> <span>Interviews, client calls and other confidential recordings don’t have to leave your computer. Export the audio track (see <a href="#audio-only">how below</a>), then choose On this device: the speech is turned into text inside your browser. That mode accepts audio files, not video, and works best on a computer.</span></p>
       <p class="why-note"><strong>Got a YouTube link instead of a file?</strong> <span>The <a href="/en/youtube-transcript/">YouTube transcript generator</a> takes the link directly, with no download on your side.</span></p>
     </section>
     <section>
-<h2>Video files it accepts, and the 500 MB limit</h2>
+<h2>MP4 to text and other video files: the 500 MB limit</h2>
       <p>MP4, MOV, M4V, MKV, WebM, AVI and WMV all work, as long as the video has a sound track someone speaks on. Each file can be up to 120 minutes long and 500 MB in size. For converting an MP4 to text, nothing needs to change: upload the file you already have.</p>
       <p>With video, size is usually the limit you hit first, because picture quality takes up far more space than sound. These are rough figures for an iPhone filming in its default High Efficiency format:</p>
       <div class="table-wrap">
@@ -310,24 +311,24 @@
       <p>Meeting recordings are far lighter. Zoom, Teams and Meet compress hard, so an hour-long call often fits well within the limit.</p>
     </section>
     <section>
-<h2>Too big? Upload just the audio</h2>
+<h2 id="audio-only">Too big or private? Use just the audio</h2>
       <p>The transcript only needs the sound, and an audio track is a small fraction of the video’s size. Exporting it takes a minute:</p>
       <ul>
         <li><strong>Mac:</strong> open the video in QuickTime Player, then choose File › Export As › Audio Only. You get an M4A file.</li>
         <li><strong>Windows:</strong> in the free VLC player, choose Media › Convert / Save, add the video, press Convert and pick the “Audio - MP3” profile.</li>
-        <li><strong>Zoom:</strong> a local recording already includes an audio-only M4A next to the MP4, so there is nothing to convert.</li>
+        <li><strong>Zoom:</strong> a local recording usually includes an audio-only M4A next to the MP4, so there is nothing to convert.</li>
       </ul>
       <p>There is a second benefit. Video files can only be transcribed in Server mode, but an audio file also works in On this device, where nothing is uploaded. Exporting the sound is how to keep a confidential video on your own computer.</p>
     </section>
     <section>
-<h2>Zoom, Teams and Google Meet recordings</h2>
-      <p>This tool does not join meetings; it works from the recording once the call is over. Where to find it:</p>
-      <ul>
-        <li><strong>Zoom, recorded to your computer:</strong> the Zoom folder inside Documents, one folder per meeting. Local recording works on free Zoom accounts, while Zoom’s own transcripts need a paid plan.</li>
-        <li><strong>Zoom cloud recordings:</strong> sign in to the Zoom web portal, open Recordings and download the file.</li>
-        <li><strong>Microsoft Teams:</strong> recordings land in OneDrive, or in SharePoint for channel meetings. Download the MP4 from there.</li>
-        <li><strong>Google Meet:</strong> the organizer’s Google Drive keeps them in a folder called Meet Recordings.</li>
-      </ul>
+<h2>How to transcribe a Zoom recording</h2>
+      <p>This tool does not join meetings; it works from the recording once the call is over, so it also covers meetings recorded weeks ago. Zoom’s own transcripts need a paid plan, but local recording works on free accounts.</p>
+      <ol class="steps">
+        <li><strong>Find the recording</strong><p>Recorded to your computer: open the Zoom folder inside Documents, which has one folder per meeting. Recorded to the cloud: sign in to the Zoom web portal, open Recordings and download the file.</p></li>
+        <li><strong>Pick the lighter file</strong><p>If the meeting folder has an audio-only M4A, use it: it is much smaller than the MP4 and also works in On this device, so the call never leaves your computer. Otherwise upload the MP4 in Server mode.</p></li>
+        <li><strong>Transcribe and export</strong><p>Press Transcribe, add speaker names where they matter, and download Word, PDF or TXT for the minutes.</p></li>
+      </ol>
+      <p><strong>Teams and Google Meet work the same way.</strong> Teams recordings land in OneDrive, or in SharePoint for channel meetings; download the MP4 from there. Google Meet keeps them in the organizer’s Google Drive, in a folder called Meet Recordings.</p>
       <p>For minutes, press Summarize after transcribing to get the main points, then check decisions and figures against the recording. The transcript does not label speakers, so add names where they matter. For research interviews recorded on Zoom, see <a href="/en/interview-transcription/">interview transcription</a>.</p>
     </section>
     <section>
@@ -343,7 +344,7 @@
     </section>
     <section>
 <h2>Video editors vs. a transcription tool</h2>
-      <p>CapCut, Clipchamp and VEED transcribe inside their editors, which is handy when you are cutting the video anyway. If what you need is the words themselves, such as a document to read, quotes to pull or minutes to share, an editor adds steps: an account, a project, a timeline and an export. Here the video goes in and a text file comes out.</p>
+      <p>CapCut, Clipchamp and VEED transcribe inside their editors; Premiere Pro has Speech to Text as part of its paid subscription, and Canva can generate captions for a video in its editor. That is handy when you are cutting the video anyway. If what you need is the words themselves, such as a document to read, quotes to pull or minutes to share, an editor adds steps: an account, a project, a timeline and an export. Here the video goes in and a text file comes out.</p>
       <div class="table-wrap">
         <table>
           <thead><tr><th scope="col"></th><th scope="col">Video editor</th><th scope="col">transcriptoryt</th></tr></thead>
@@ -367,6 +368,7 @@
         <h3>Does it work with TikTok, Instagram or Vimeo links?</h3><p>No. Links work for YouTube and for direct links to a video file. For other sites, download the video you are allowed to use and upload the file.</p>
         <h3>Can it add subtitles to my video?</h3><p>It creates the SRT or VTT file with the timing. Adding that file to the video happens in your editor or on the platform where you publish.</p>
         <h3>Will it transcribe a video recorded on my iPhone?</h3><p>Yes, if it is within 500 MB. For longer clips, export the audio on a computer first; the audio file is much smaller.</p>
+        <h3>Can I transcribe a Zoom recording after the meeting?</h3><p>Yes. Use the file Zoom saved on your computer (the audio-only M4A is the lightest) or download the cloud recording from the Zoom web portal. It works the same for a meeting from today or from months ago, and you don’t need a paid Zoom plan.</p>
         <h3>Can I keep the video private?</h3><p>Video files go through our server, which deletes them when the job ends. To process nothing outside your computer, export the audio and use On this device.</p>
       </div>
     </section>

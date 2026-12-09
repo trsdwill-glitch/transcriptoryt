@@ -81,7 +81,7 @@ export const pages = [
     title: "Video to Text: Free Video Transcription Online | transcriptoryt",
     description: "Upload an MP4, MOV or Zoom recording and get the transcript. Up to 2 hours and 500 MB per video. Edit it, then download Word, PDF, TXT or SRT. No account.",
     heading: "Transcribe Video to Text Free: MP4, MOV and Zoom",
-    intro: "Upload a video file and get everything said in it as text: an MP4 from your phone, a Zoom or Teams recording, a lecture or an interview. Fix the result, then download Word, PDF, TXT or SRT. No account needed.",
+    intro: "Upload a video file and get everything said in it as text: an MP4 from your phone, a Zoom or Teams recording, a lecture or an interview. Fix the result, then download Word, PDF, TXT or SRT. No account needed. For a confidential video, export just the audio and transcribe it on your own computer, with nothing uploaded.",
   },
   {
     key: "recordings", lang: "en", path: "/en/voice-recording-to-text/", label: "Voice recording to text",
