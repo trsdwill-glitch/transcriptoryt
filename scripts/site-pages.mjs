@@ -3,7 +3,7 @@ export const pages = [
   {
     key: "audio", lang: "es", path: "/", label: "Audio a texto",
     title: "Transcribir audio a texto gratis y sin registro | transcriptoryt",
-    description: "Pasa audio a texto online, gratis y sin registro. Corrige la transcripción y descárgala en Word, PDF, TXT o subtítulos SRT. Sin límite diario en tu dispositivo.",
+    description: "Pasa audio a texto online, gratis y sin registro. Corrige la transcripción y descárgala en Word, PDF, TXT o SRT. Sin límite diario en tu dispositivo.",
     heading: "Transcribir audio a texto online, gratis y sin registro",
     intro: "Puedes transcribir audio a texto gratis y sin registro desde tu navegador. Abre una grabación o pega un enlace de YouTube, corrige el resultado y descárgalo en Word, PDF, TXT o subtítulos.",
   },
