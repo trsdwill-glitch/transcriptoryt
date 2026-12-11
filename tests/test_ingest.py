@@ -242,19 +242,21 @@ def redirect_chain(length: int, seen: list[httpx.Request]) -> Callable[[httpx.Re
     return handler
 
 
-def test_three_redirects_are_followed_four_are_not(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_max_redirects_are_followed_one_more_is_not(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     fake_dns(monkeypatch, PUBLIC)
     patch_probe_file(monkeypatch)
+    limit = ingest.MAX_REDIRECTS
+    assert limit >= 7  # podcast enclosures (The Daily, Dec 2026) take 7 hops
     seen: list[httpx.Request] = []
-    use_transport(monkeypatch, redirect_chain(3, seen))
+    use_transport(monkeypatch, redirect_chain(limit, seen))
     run(ingest.fetch_audio("https://example.com/a0", str(tmp_path)))
-    assert len(seen) == 4
+    assert len(seen) == limit + 1
 
     seen.clear()
-    use_transport(monkeypatch, redirect_chain(4, seen))
+    use_transport(monkeypatch, redirect_chain(limit + 1, seen))
     err = error_of(ingest.fetch_audio("https://example.com/a0", str(tmp_path / "other")))
     assert err.code == "DOWNLOAD_FAILED"
-    assert len(seen) == 4  # gave up without making a fifth request
+    assert len(seen) == limit + 1  # gave up without making another request
 
 
 def test_bad_redirects(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

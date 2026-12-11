@@ -49,7 +49,7 @@ R = TypeVar("R")
 # ---------------------------------------------------------------- limits
 DOWNLOAD_TIMEOUT_S = 120.0        # total time for one direct download
 PROBE_TIMEOUT_S = 20.0            # total time for the header-only probe of a direct link
-MAX_REDIRECTS = 3
+MAX_REDIRECTS = 10                # podcast links pass through up to 7 measurement redirects
 MAX_IP_ATTEMPTS = 4
 READ_SIZE = 256 * 1024
 YTDLP_PROBE_TIMEOUT_S = 90.0
