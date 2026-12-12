@@ -4,16 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>Free Subtitle Generator: SRT and VTT Captions | transcriptoryt</title>
-  <meta name="description" content="Generate subtitles for your video free: download SRT or VTT with no watermark or account, set line length and timing, then upload to YouTube or an editor.">
+  <title>Free Subtitle Generator: SRT from Video or Audio | transcriptoryt</title>
+  <meta name="description" content="Generate subtitles from a video or audio file free: download SRT or VTT with no watermark or account, then upload to YouTube, Premiere or DaVinci Resolve.">
   <link rel="canonical" href="https://transcriptoryt.com/en/subtitle-generator/">
   <link rel="alternate" hreflang="es" href="https://transcriptoryt.com/generar-subtitulos/">
   <link rel="alternate" hreflang="en" href="https://transcriptoryt.com/en/subtitle-generator/">
   <link rel="alternate" hreflang="x-default" href="https://transcriptoryt.com/en/subtitle-generator/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="transcriptoryt">
-  <meta property="og:title" content="Free Subtitle Generator: SRT and VTT Captions | transcriptoryt">
-  <meta property="og:description" content="Generate subtitles for your video free: download SRT or VTT with no watermark or account, set line length and timing, then upload to YouTube or an editor.">
+  <meta property="og:title" content="Free Subtitle Generator: SRT from Video or Audio | transcriptoryt">
+  <meta property="og:description" content="Generate subtitles from a video or audio file free: download SRT or VTT with no watermark or account, then upload to YouTube, Premiere or DaVinci Resolve.">
   <meta property="og:url" content="https://transcriptoryt.com/en/subtitle-generator/">
   <meta property="og:locale" content="en_US">
   <meta property="og:image" content="https://transcriptoryt.com/assets/social-card.png">
@@ -22,8 +22,8 @@
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:alt" content="transcriptoryt · Audio and video to text">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Free Subtitle Generator: SRT and VTT Captions | transcriptoryt">
-  <meta name="twitter:description" content="Generate subtitles for your video free: download SRT or VTT with no watermark or account, set line length and timing, then upload to YouTube or an editor.">
+  <meta name="twitter:title" content="Free Subtitle Generator: SRT from Video or Audio | transcriptoryt">
+  <meta name="twitter:description" content="Generate subtitles from a video or audio file free: download SRT or VTT with no watermark or account, then upload to YouTube, Premiere or DaVinci Resolve.">
   <meta name="twitter:image" content="https://transcriptoryt.com/assets/social-card.png">
   <meta name="twitter:image:alt" content="transcriptoryt · Audio and video to text">
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"transcriptoryt: Subtitle generator","url":"https://transcriptoryt.com/en/subtitle-generator/","inLanguage":"en","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":0,"priceCurrency":"USD"},"featureList":["On-device speech recognition","Server transcription of links and files","TXT, Markdown, Word, PDF, SRT, VTT, CSV and JSON downloads","Timestamps","Transcript editor","Subtitle options and conversion","AI summary"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://transcriptoryt.com/en/"},{"@type":"ListItem","position":2,"name":"Subtitle generator","item":"https://transcriptoryt.com/en/subtitle-generator/"}]}]}</script>
@@ -293,10 +293,18 @@
       <p class="why-note"><strong>No watermark, no paywall on export.</strong> <span>The caption file downloads free and without an account. We never touch your video, so nothing gets stamped on it.</span></p>
     </section>
     <section>
+<h2>Create subtitles from an audio file</h2>
+      <p>You do not need the video to make captions. An MP3, WAV, M4A or other audio file gives the same SRT, because the captions come from the speech. This is handy when the video is too large to upload, when you only have the voice track from an editor, or for a podcast episode that will get a video version or an audiogram.</p>
+      <ol class="steps">
+        <li><strong>Upload the audio file</strong><p>Choose the MP3, WAV or M4A above. With On this device, the audio is transcribed in your browser and not uploaded; Server mode is faster on older computers and on phones.</p></li>
+        <li><strong>Download SRT or VTT</strong><p>The captions keep the times of the audio, so they line up with any video that uses the same sound track from the start.</p></li>
+        <li><strong>Add the file to the video</strong><p>Import the SRT into your editor or upload it next to the video, as explained below. If the video starts earlier or later than the audio, use “Shift timing” to move every caption at once.</p></li>
+      </ol>
+    </section>
+    <section>
 <h2>SRT or VTT: which file to download</h2>
       <p><strong>SRT</strong> is the one almost everything accepts: YouTube, Vimeo, Facebook, LinkedIn, Premiere Pro, DaVinci Resolve, Final Cut Pro, CapCut on desktop and players like VLC. When in doubt, pick SRT.</p>
       <p><strong>VTT</strong> (WebVTT) is the format for web players. You need it for a video embedded on your own site with the HTML &lt;track&gt; element, or for a course platform that asks for it. The captions are the same; only the header and the way milliseconds are written change.</p>
-      <p>The same steps turn an audio file into captions, so an MP3 to SRT or an MP4 to SRT conversion is just a matter of uploading the file.</p>
     </section>
     <section>
 <h2>What an SRT file looks like</h2>
@@ -326,9 +334,20 @@
       <h3>Vimeo, Facebook and LinkedIn</h3>
       <p>All three take SRT files. On Vimeo, open the video’s settings and add the file under captions and subtitles. Facebook expects the language in the file name, for example video.en_US.srt. On LinkedIn, attach the file when you post the video from a computer.</p>
       <h3>Premiere Pro, DaVinci Resolve and CapCut</h3>
-      <p>Import the SRT like any other media and drop it on the timeline, where it becomes a caption track you can style and, if you want, burn into the exported video. In CapCut, use the desktop app: the phone app does not import caption files.</p>
+      <p>Import the SRT like any other media and drop it on the timeline, where it becomes a caption track you can style and, if you want, burn into the exported video. For Resolve, see the next section. In CapCut, use the desktop app: the phone app does not import caption files.</p>
       <h3>TikTok and Instagram</h3>
       <p>Neither accepts an SRT. To show your own captions there, burn them into the video with a desktop editor and upload the finished video.</p>
+    </section>
+    <section>
+<h2>Create subtitles from audio in DaVinci Resolve (free version)</h2>
+      <p>“Create Subtitles from Audio,” under Timeline &gt; AI Tools, is a DaVinci Resolve Studio feature. The free version of Resolve does not include it, which is why the option may be missing or not work for you. The free version does import SRT files, so you can make the captions here and bring them in:</p>
+      <ol class="steps">
+        <li><strong>Get the sound</strong><p>Upload the original video or audio file you are editing. If you already cut the video, export the edited audio from Resolve’s Deliver page (turn off Export Video and keep Export Audio) and upload that instead, so the captions match your edit.</p></li>
+        <li><strong>Download the SRT</strong><p>Set the line length you want and download the SRT file.</p></li>
+        <li><strong>Import it into Resolve</strong><p>Choose File &gt; Import &gt; Subtitle and select the SRT. It appears in the Media Pool; drag it onto the timeline, where it becomes a subtitle track you can edit and style.</p></li>
+        <li><strong>Check the sync</strong><p>Play a few spots. If every caption is off by the same amount, select all the subtitle clips and move them together, or shift the timing here and import the file again.</p></li>
+      </ol>
+      <p>Menu names can change between Resolve versions; if yours looks different, look for the subtitle import option in the File menu or the Media Pool.</p>
     </section>
     <section>
 <h2>Captions for accessibility</h2>
@@ -359,6 +378,8 @@
         <h3>How much video can I caption?</h3><p>Up to 5 items per job, with a maximum of 500 MB and 120 minutes per file. In Server mode, each user can transcribe up to 120 minutes of audio in a rolling 24-hour period. Video files are captioned in Server mode. On this device handles audio files and YouTube links with no daily allowance.</p>
         <h3>Can I turn a script or text I already have into an SRT?</h3><p>Not directly. The tool makes captions from the audio and does not line up text you paste in. If you have a script, transcribe the video and then use the editor to correct the captions so they match your wording; the timing comes from the speech and stays in place. For a handful of lines, you can also write the SRT by hand as shown above.</p>
         <h3>Is there a Chrome extension or an app?</h3><p>No. It is a web page that works in any modern browser on a computer or phone, with nothing to install.</p>
+        <h3>Is there a watermark or a sign-up?</h3><p>Neither. The SRT or VTT is a plain text file with only your captions in it, and there is no account to create. Since the tool never re-exports your video, there is nothing to stamp a logo on.</p>
+        <h3>How do I open an SRT file?</h3><p>To watch with captions, put the SRT next to the video in VLC and choose Subtitle &gt; Add Subtitle File. To read or edit it, any text editor opens it, or use “Open an SRT or VTT file” on this page to edit the captions with their timing.</p>
         <h3>Can I make an SRT from an MP3 or a podcast?</h3><p>Yes. Upload the audio file and download SRT or VTT. Podcasters use this for the video version of an episode or for audiograms.</p>
         <h3>Does it caption videos in other languages, or translate them?</h3><p>Captions come out in the language spoken in the video, and many languages are recognized. Translation into another language is not available.</p>
         <h3>My captions appear before or after the voice. What do I do?</h3><p>That happens when the final video has an intro or a cut that was not in the file you captioned. Enter the difference in “Shift timing (seconds)”: positive to delay, negative to show them earlier. Already downloaded? Open the SRT and adjust it without transcribing again.</p>

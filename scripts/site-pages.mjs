@@ -99,8 +99,8 @@ export const pages = [
   },
   {
     key: "subtitles", lang: "en", path: "/en/subtitle-generator/", label: "Subtitle generator",
-    title: "Free Subtitle Generator: SRT and VTT Captions | transcriptoryt",
-    description: "Generate subtitles for your video free: download SRT or VTT with no watermark or account, set line length and timing, then upload to YouTube or an editor.",
+    title: "Free Subtitle Generator: SRT from Video or Audio | transcriptoryt",
+    description: "Generate subtitles from a video or audio file free: download SRT or VTT with no watermark or account, then upload to YouTube, Premiere or DaVinci Resolve.",
     heading: "Subtitle Generator: Free SRT and VTT Captions Online",
     intro: "Upload a video or audio file, or paste a YouTube link, and download captions as SRT or VTT, ready for YouTube, Premiere or your own site. You can also open an SRT you already have to fix or convert it.",
   },
