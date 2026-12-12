@@ -8,10 +8,18 @@
       <p class="why-note"><strong>No watermark, no paywall on export.</strong> <span>The caption file downloads free and without an account. We never touch your video, so nothing gets stamped on it.</span></p>
     </section>
     <section>
+<h2>Create subtitles from an audio file</h2>
+      <p>You do not need the video to make captions. An MP3, WAV, M4A or other audio file gives the same SRT, because the captions come from the speech. This is handy when the video is too large to upload, when you only have the voice track from an editor, or for a podcast episode that will get a video version or an audiogram.</p>
+      <ol class="steps">
+        <li><strong>Upload the audio file</strong><p>Choose the MP3, WAV or M4A above. With On this device, the audio is transcribed in your browser and not uploaded; Server mode is faster on older computers and on phones.</p></li>
+        <li><strong>Download SRT or VTT</strong><p>The captions keep the times of the audio, so they line up with any video that uses the same sound track from the start.</p></li>
+        <li><strong>Add the file to the video</strong><p>Import the SRT into your editor or upload it next to the video, as explained below. If the video starts earlier or later than the audio, use “Shift timing” to move every caption at once.</p></li>
+      </ol>
+    </section>
+    <section>
 <h2>SRT or VTT: which file to download</h2>
       <p><strong>SRT</strong> is the one almost everything accepts: YouTube, Vimeo, Facebook, LinkedIn, Premiere Pro, DaVinci Resolve, Final Cut Pro, CapCut on desktop and players like VLC. When in doubt, pick SRT.</p>
       <p><strong>VTT</strong> (WebVTT) is the format for web players. You need it for a video embedded on your own site with the HTML &lt;track&gt; element, or for a course platform that asks for it. The captions are the same; only the header and the way milliseconds are written change.</p>
-      <p>The same steps turn an audio file into captions, so an MP3 to SRT or an MP4 to SRT conversion is just a matter of uploading the file.</p>
     </section>
     <section>
 <h2>What an SRT file looks like</h2>
@@ -41,9 +49,20 @@
       <h3>Vimeo, Facebook and LinkedIn</h3>
       <p>All three take SRT files. On Vimeo, open the video’s settings and add the file under captions and subtitles. Facebook expects the language in the file name, for example video.en_US.srt. On LinkedIn, attach the file when you post the video from a computer.</p>
       <h3>Premiere Pro, DaVinci Resolve and CapCut</h3>
-      <p>Import the SRT like any other media and drop it on the timeline, where it becomes a caption track you can style and, if you want, burn into the exported video. In CapCut, use the desktop app: the phone app does not import caption files.</p>
+      <p>Import the SRT like any other media and drop it on the timeline, where it becomes a caption track you can style and, if you want, burn into the exported video. For Resolve, see the next section. In CapCut, use the desktop app: the phone app does not import caption files.</p>
       <h3>TikTok and Instagram</h3>
       <p>Neither accepts an SRT. To show your own captions there, burn them into the video with a desktop editor and upload the finished video.</p>
+    </section>
+    <section>
+<h2>Create subtitles from audio in DaVinci Resolve (free version)</h2>
+      <p>“Create Subtitles from Audio,” under Timeline &gt; AI Tools, is a DaVinci Resolve Studio feature. The free version of Resolve does not include it, which is why the option may be missing or not work for you. The free version does import SRT files, so you can make the captions here and bring them in:</p>
+      <ol class="steps">
+        <li><strong>Get the sound</strong><p>Upload the original video or audio file you are editing. If you already cut the video, export the edited audio from Resolve’s Deliver page (turn off Export Video and keep Export Audio) and upload that instead, so the captions match your edit.</p></li>
+        <li><strong>Download the SRT</strong><p>Set the line length you want and download the SRT file.</p></li>
+        <li><strong>Import it into Resolve</strong><p>Choose File &gt; Import &gt; Subtitle and select the SRT. It appears in the Media Pool; drag it onto the timeline, where it becomes a subtitle track you can edit and style.</p></li>
+        <li><strong>Check the sync</strong><p>Play a few spots. If every caption is off by the same amount, select all the subtitle clips and move them together, or shift the timing here and import the file again.</p></li>
+      </ol>
+      <p>Menu names can change between Resolve versions; if yours looks different, look for the subtitle import option in the File menu or the Media Pool.</p>
     </section>
     <section>
 <h2>Captions for accessibility</h2>
