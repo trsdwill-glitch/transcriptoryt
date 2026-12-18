@@ -79,7 +79,7 @@ export const pages = [
   {
     key: "video", lang: "en", path: "/en/video-to-text/", label: "Video to text",
     title: "Video to Text: Free Video Transcription Online | transcriptoryt",
-    description: "Upload an MP4, MOV or Zoom recording and get the transcript. Up to 2 hours and 500 MB per video. Edit it, then download Word, PDF, TXT or SRT. No account.",
+    description: "Upload an MP4, MOV, Zoom or Teams recording and get the transcript. Up to 2 hours and 500 MB per video. Edit, then download Word, PDF, TXT or SRT. No account.",
     heading: "Transcribe Video to Text Free: MP4, MOV and Zoom",
     intro: "Upload a video file and get everything said in it as text: an MP4 from your phone, a Zoom or Teams recording, a lecture or an interview. Fix the result, then download Word, PDF, TXT or SRT. No account needed. For a confidential video, export just the audio and transcribe it on your own computer, with nothing uploaded.",
   },
@@ -99,8 +99,8 @@ export const pages = [
   },
   {
     key: "subtitles", lang: "en", path: "/en/subtitle-generator/", label: "Subtitle generator",
-    title: "Free Subtitle Generator: SRT and VTT Captions | transcriptoryt",
-    description: "Generate subtitles for your video free: download SRT or VTT with no watermark or account, set line length and timing, then upload to YouTube or an editor.",
+    title: "Free Subtitle Generator: SRT from Video or Audio | transcriptoryt",
+    description: "Generate subtitles from a video or audio file free: download SRT or VTT with no watermark or account, then upload to YouTube, Premiere or DaVinci Resolve.",
     heading: "Subtitle Generator: Free SRT and VTT Captions Online",
     intro: "Upload a video or audio file, or paste a YouTube link, and download captions as SRT or VTT, ready for YouTube, Premiere or your own site. You can also open an SRT you already have to fix or convert it.",
   },
