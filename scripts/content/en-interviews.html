@@ -3,7 +3,7 @@
       <ol class="steps">
         <li><strong>Gather the recordings</strong><p>A <a href="/en/voice-recording-to-text/">phone recorder file</a>, a <a href="/en/video-to-text/">Zoom or Teams download</a>, or a set of voice messages all work. If one interview was saved in several parts, add them to the same job and export a single document.</p></li>
         <li><strong>Decide where it is processed</strong><p>For identifiable or sensitive material, choose On this device on a computer, so the audio stays local. For long sessions where privacy rules allow it, Server is faster and runs a larger model.</p></li>
-        <li><strong>Review it against the audio</strong><p>Listen to every passage you plan to quote or code. Correct names and terms with “Replace all,” and mark who is speaking at each turn.</p></li>
+        <li><strong>Review it against the audio</strong><p>Listen to every passage you plan to quote or code. Correct names and terms with “Replace all,” and mark who is speaking at each turn. If you want keyboard shortcuts to pause and rewind while you type, the free <a href="https://otranscribe.com/">oTranscribe</a> plays the file in your browser without uploading it.</p></li>
         <li><strong>Export a working copy</strong><p>On this page the export starts as a Word document with one timestamp per minute, enough to locate any answer without cluttering the text. Switch to a mark per sentence if your analysis needs finer timing.</p></li>
       </ol>
       <p class="why-note"><strong>Free for theses and studies.</strong> <span>No account, no per-interview fee, and no daily cap when the transcription runs on your own computer.</span></p>
@@ -19,6 +19,11 @@
 <h2>Verbatim, clean verbatim and what AI gives you</h2>
       <p><strong>Verbatim</strong> transcription keeps everything you hear: fillers like “um,” repetitions, false starts, laughter and pauses. Conversation and discourse analysis need it, because how people speak is part of the data.</p>
       <p><strong>Clean verbatim</strong> keeps the content and drops the noise. It is the usual choice in journalism, thematic analysis, market research and most oral history projects.</p>
+      <p>The same made-up answer, both ways:</p>
+      <div class="transcript-example">
+        <p><b>Verbatim:</b> Um, so I, I started, uh, volunteering there in, like, 2020? [laughs] A neighbor, she asked me to drive.</p>
+        <p><b>Clean verbatim:</b> I started volunteering there in 2020. A neighbor asked me to drive.</p>
+      </div>
       <p>Speech recognition leans toward clean verbatim: it tends to skip fillers and smooth over repeated words. If your method calls for full verbatim, treat the output as a draft and add what is missing while you listen.</p>
     </section>
     <section>
@@ -54,6 +59,7 @@
         <p><b>Interview ID:</b> P01 &nbsp; <b>Date:</b> [YYYY-MM-DD] &nbsp; <b>Length:</b> [00:00:00]</p>
         <p><b>Location or platform:</b> [in person, Zoom, phone]</p>
         <p><b>Speakers:</b> I = interviewer [initials]; P1 = participant</p>
+        <p><b>Focus group roster (optional):</b> M = moderator; P1 = [pseudonym]; P2 = [pseudonym]; … P6 = [pseudonym]</p>
         <p><b>Transcribed by:</b> transcriptoryt, first draft &nbsp; <b>Checked by:</b> [name, date]</p>
         <p><b>Style:</b> clean verbatim; [inaudible], [unclear: word?], [NAME] as above</p>
         <p><b>[00:00:00] I:</b> …</p>
@@ -76,13 +82,14 @@
       <div class="faq-list">
         <h3>Can I use it for my dissertation interviews?</h3><p>Yes, at no cost. Check what your approved protocol says about handling audio. If it must stay on your computer, use On this device, and quote a passage only after checking it against the recording.</p>
         <h3>How much interview audio can I transcribe?</h3><p>{{limits}} {{quota}} On this device has no daily allowance, so on a computer you can work through one interview after another.</p>
+        <h3>Can I transcribe a focus group?</h3><p>Yes. A session of up to {{maxMin}} minutes goes in as one file in Server mode (On this device has no fixed cap on a computer), with no account. The tool does not tell voices apart, so with several people talking you add the speaker labels yourself, using the roster in the template above. It helps to record with one microphone in the middle of the table and to have the moderator say each participant’s number before they answer. Overlapping speech comes out less accurate, so mark it [crosstalk] and check it against the audio. If you need automatic speaker labels, Transcribe in Word for Microsoft 365 separates speakers.</p>
         <h3>How long does it take?</h3><p>Typing a transcript by hand usually takes several hours per hour of audio. Here, an hour-long interview is normally ready within minutes in Server mode; On this device depends on your computer. Most of your time goes into review.</p>
         <h3>The interview was on Zoom or Teams. How do I add it?</h3><p>Download the recording and add the file. A Zoom local recording includes an audio-only M4A, which is smaller and can also be transcribed On this device.</p>
         <h3>Is there an APA format for interview transcripts?</h3><p>APA Style does not set a layout for transcripts. Use your department’s guide, or the conventions on this page. When you quote participants in an APA paper, the quotes are your own data, so they are not listed in the references.</p>
         <h3>Does it handle accents and other languages?</h3><p>Yes. Whisper is trained on many accents and languages, and setting the language under Audio language helps with hard recordings. Proper names, local terms and acronyms need the closest review.</p>
         <h3>Is it HIPAA compliant?</h3><p>We do not sign business associate agreements, so do not send protected health information through Server mode. On this device keeps the recording on your computer; for anything covered by HIPAA, follow your institution’s rules on approved tools.</p>
         <h3>Can it summarize an interview?</h3><p>Yes. Summarize lists the key points, which helps with a first read. It sends the transcript text to a cloud language model, so skip it if your protocol keeps the data local. Base your analysis and quotes on the full transcript.</p>
-        <h3>How do I transcribe an interview in Word?</h3><p>Word for the web has a Transcribe feature for Microsoft 365 subscribers, with a monthly cap on uploaded audio. Without a subscription, transcribe the recording here, download it as Word (DOCX) and open it in Word to add speaker labels, comments and the header above.</p>
+        <h3>How do I transcribe an interview in Word?</h3><p>Word for the web has a Transcribe feature for Microsoft 365 subscribers, with a cap of 300 minutes of uploaded audio a month. Without a subscription, transcribe the recording here, download it as Word (DOCX) and open it in Word to add speaker labels, comments and the header above.</p>
         <h3>What format should I hand in?</h3><p>Word is the easiest to correct and comment on with an advisor. PDF suits an appendix that will not change. For analysis software, DOCX or TXT works in all the common programs.</p>
       </div>
     </section>
